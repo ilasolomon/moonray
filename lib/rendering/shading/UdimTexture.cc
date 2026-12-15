@@ -209,6 +209,10 @@ public:
         std::vector<std::string> udimFilenames;
         if (!getUdimFilenames(filename, udimFilenames)) {
             if (useDefaultColor) {
+                // Gaffer : say why the default colour is used.
+                if (shader) {
+                    shader->warn("Failed to locate udim textures for filename: \"", filename, "\"");
+                }
                 return true;
             } else {
                 errorMsg = "Failed to locate udim textures for filename: \"" + filename +  "\"";
@@ -256,6 +260,10 @@ public:
                                       applyGamma,
                                       udimFilenames)) {
             mIspc.mIsValid = true;
+        } else if (useDefaultColor && shader) {
+            // Gaffer : this error was dropped when a default colour is used,
+            // leaving the default colour with no explanation.
+            shader->warn(errorMsg);
         }
 
         mIspc.mErrorUdimMissingTexture = mErrorUdimMissingTexture.data();

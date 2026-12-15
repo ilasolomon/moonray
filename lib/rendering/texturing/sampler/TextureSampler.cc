@@ -55,7 +55,10 @@ TextureSampler::TextureSampler()
 
     mTextureSystem = OIIO::TextureSystem::create(true);
 
-#if 1
+// Gaffer : accept textures that aren't tiled and mipmapped (.png, .jpg, plain .exr),
+// as look-dev assets often use them. OIIO tiles and mipmaps those in memory; tiled,
+// mipmapped files (.tx) are read as before.
+#if 0
     // Specifically disable auto-mipping and auto-tiling
     mTextureSystem->attribute("automip", int(false));
     mTextureSystem->attribute("autotile", int(0));

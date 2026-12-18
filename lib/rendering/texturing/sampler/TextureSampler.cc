@@ -6,6 +6,7 @@
 ///
 ///
 
+#include <cstdlib>
 #include "TextureSampler.h"
 
 #include <moonray/statistics/StatsTable.h>
@@ -67,7 +68,14 @@ TextureSampler::TextureSampler()
 #else
     // Specifically enable auto-mipping and auto-tiling
     mTextureSystem->attribute("automip", int(true));
-    mTextureSystem->attribute("autotile", int(64));
+    {
+        // Formats that can only be read from the start (.png, .jpg) are decoded
+        // again for each small tile, with every thread waiting on the file's
+        // lock : with 64 pixel tiles the NVIDIA Lion took 5m40, with 1024 49s.
+        // MOONRAY_TEXTURE_AUTOTILE overrides the size (0 reads whole images).
+        const char *autotile = getenv("MOONRAY_TEXTURE_AUTOTILE");
+        mTextureSystem->attribute("autotile", autotile ? atoi(autotile) : int(1024));
+    }
     mTextureSystem->attribute("accept_untiled", int(true));
     mTextureSystem->attribute("accept_unmipped", int(true));
 #endif

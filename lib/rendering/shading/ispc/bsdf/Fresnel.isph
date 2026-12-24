@@ -496,7 +496,7 @@ DielectricFresnel_init(varying DielectricFresnel * uniform fresnel,
 {
     Fresnel_init((varying Fresnel * uniform) fresnel,
                  FRESNEL_TYPE_DIELECTRIC_FRESNEL,
-                 FRESNEL_PROPERTY_COLOR | FRESNEL_PROPERTY_FACTOR,
+                 FRESNEL_PROPERTY_COLOR,
                  DielectricFresnel_eval,
                  DielectricFresnel_getProperty,
                  DielectricFresnel_computePbrValidity,
@@ -557,7 +557,7 @@ LayeredDielectricFresnel_init(varying LayeredDielectricFresnel * uniform fresnel
 {
     Fresnel_init((varying Fresnel * uniform) fresnel,
                  FRESNEL_TYPE_DIELECTRIC_FRESNEL,
-                 FRESNEL_PROPERTY_COLOR | FRESNEL_PROPERTY_FACTOR,
+                 FRESNEL_PROPERTY_COLOR,
                  LayeredDielectricFresnel_eval,
                  DielectricFresnel_getProperty,
                  DielectricFresnel_computePbrValidity,

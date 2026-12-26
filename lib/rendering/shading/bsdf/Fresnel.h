@@ -742,11 +742,15 @@ public:
     {
         switch (prop)
         {
-        case PROPERTY_COLOR:
-            *dest       = (1.f - mAbsorption.r) * mWeight;
-            *(dest + 1) = (1.f - mAbsorption.g) * mWeight;
-            *(dest + 2) = (1.f - mAbsorption.b) * mWeight;
+        case PROPERTY_COLOR: {
+            // The reflectance at normal incidence (weighted), as for the
+            // other Fresnels : 1 - mAbsorption (k) goes below 0 for most metals
+            const scene_rdl2::math::Color reflectivity = eval(1.f);
+            *dest       = reflectivity.r;
+            *(dest + 1) = reflectivity.g;
+            *(dest + 2) = reflectivity.b;
             break;
+        }
         default:
             MNRY_ASSERT(0 && "unknown fresnel property");
         }

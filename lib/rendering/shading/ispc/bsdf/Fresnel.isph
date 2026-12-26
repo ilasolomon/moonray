@@ -614,11 +614,15 @@ ConductorFresnel_getProperty(const varying Fresnel * uniform fresnel,
 
     switch (prop)
     {
-    case FRESNEL_PROPERTY_COLOR:
-        *dest       = (1.f - cond->mAbsorption.r) * cond->mWeight;
-        *(dest + 1) = (1.f - cond->mAbsorption.g) * cond->mWeight;
-        *(dest + 2) = (1.f - cond->mAbsorption.b) * cond->mWeight;
+    case FRESNEL_PROPERTY_COLOR: {
+        // The reflectance at normal incidence (weighted), as for the
+        // other Fresnels : 1 - mAbsorption (k) goes below 0 for most metals
+        const varying Color reflectivity = ConductorFresnel_eval(fresnel, 1.0f);
+        *dest       = reflectivity.r;
+        *(dest + 1) = reflectivity.g;
+        *(dest + 2) = reflectivity.b;
         break;
+    }
     default:
         MNRY_ASSERT(0);
     }

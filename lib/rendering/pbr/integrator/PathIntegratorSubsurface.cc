@@ -466,9 +466,10 @@ PathIntegrator::computeRadianceSubsurfaceSample(pbr::TLState *pbrTls,
             float transparency;
             ++sequenceID;
 
-            // Append this lobe's lightset to the parent lobes' lists
+            // Append this lobe's lightset to the parent lobes' lists, unless it
+            // only selects the lights the lobe takes directly
             Rdl2LightSetList newParentLobeLightSets = parentLobeLightSets;
-            if (lobeLightSet != nullptr) {
+            if (lobeLightSet != nullptr && !lobeLightSet->getDirectOnly()) {
                 newParentLobeLightSets.append(lobeLightSet);
             }
 

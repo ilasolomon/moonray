@@ -106,6 +106,16 @@ public:
             int transmissionLabel,
             const scene_rdl2::rdl2::LightSet* lightSet = nullptr);
 
+    // The same with a light set of its own for the transmission lobe.
+    void addMirrorBSDF(
+            const MirrorBSDF& brdf,
+            float weight,
+            ispc::BsdfBuilderBehavior combineBehavior,
+            int reflectionLabel,
+            int transmissionLabel,
+            const scene_rdl2::rdl2::LightSet* lightSet,
+            const scene_rdl2::rdl2::LightSet* transmissionLightSet);
+
     void addMicrofacetAnisotropicBRDF(
             const MicrofacetAnisotropicBRDF& brdf,
             float weight,
@@ -142,6 +152,16 @@ public:
             int transmissionLabel,
             const scene_rdl2::rdl2::LightSet* lightSet = nullptr);
 
+    // The same with a light set of its own for the transmission lobe.
+    void addMicrofacetAnisotropicBSDF(
+            const MicrofacetAnisotropicBSDF& bsdf,
+            float weight,
+            ispc::BsdfBuilderBehavior combineBehavior,
+            int reflectionLabel,
+            int transmissionLabel,
+            const scene_rdl2::rdl2::LightSet* lightSet,
+            const scene_rdl2::rdl2::LightSet* transmissionLightSet);
+
     void addMicrofacetIsotropicBSDF(
             const MicrofacetIsotropicBSDF& bsdf,
             float weight,
@@ -149,6 +169,16 @@ public:
             int reflectionLabel,
             int transmissionLabel,
             const scene_rdl2::rdl2::LightSet* lightSet = nullptr);
+
+    // The same with a light set of its own for the transmission lobe.
+    void addMicrofacetIsotropicBSDF(
+            const MicrofacetIsotropicBSDF& bsdf,
+            float weight,
+            ispc::BsdfBuilderBehavior combineBehavior,
+            int reflectionLabel,
+            int transmissionLabel,
+            const scene_rdl2::rdl2::LightSet* lightSet,
+            const scene_rdl2::rdl2::LightSet* transmissionLightSet);
 
     void addLambertianBRDF(
             const LambertianBRDF& brdf,

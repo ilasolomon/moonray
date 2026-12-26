@@ -166,6 +166,25 @@ extern "C" uniform bool
 CPP_LobeLightSetContainsLight(uniform intptr_t lobeLightSet,
                               uniform intptr_t rdlLight);
 
+extern "C" uniform bool
+CPP_LobeLightSetIsDirectOnly(uniform intptr_t lobeLightSet);
+
+// True for the lanes whose lobe light set is "direct_only" : it selects the
+// lights the lobe takes directly, and doesn't apply to the paths continuing
+// from the lobe.
+inline
+varying bool lobeLightSetIsDirectOnly(varying intptr_t lobeLightSet)
+{
+    varying bool directOnly = false;
+    foreach_active(lane) {
+        uniform intptr_t lightSetPtr = extract(lobeLightSet, lane);
+        if (lightSetPtr != 0 && CPP_LobeLightSetIsDirectOnly(lightSetPtr)) {
+            directOnly = insert(directOnly, lane, true);
+        }
+    }
+    return directOnly;
+}
+
 inline
 varying bool lobeLightSetContains(varying intptr_t lobeLightSet,
                                   uniform intptr_t rdlLight)
@@ -220,7 +239,8 @@ void appendLobeLightSet(varying Rdl2LightSetList * uniform dstList,
                         varying intptr_t lobeLightSet)
 {
     varying int numLightSets = dstList->mNumLightSets;
-    if (lobeLightSet != 0 && numLightSets < MAX_LIGHTSET_LIST_LIGHTSETS) {
+    if (lobeLightSet != 0 && numLightSets < MAX_LIGHTSET_LIST_LIGHTSETS &&
+        !lobeLightSetIsDirectOnly(lobeLightSet)) {
         dstList->mLightSetsPtrLo[numLightSets] = (uint32_t)(lobeLightSet);
         dstList->mLightSetsPtrHi[numLightSets] = (uint32_t)(lobeLightSet >> 32);
         dstList->mNumLightSets++;

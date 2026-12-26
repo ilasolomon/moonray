@@ -662,7 +662,8 @@ BsdfBuilder_addMirrorBSDF(
         const varying BsdfBuilderBehavior combineBehavior,
         const uniform int reflectionLabel,
         const uniform int transmissionLabel,
-        const uniform LightSet * uniform lightSet)
+        const uniform LightSet * uniform lightSet,
+        const uniform LightSet * uniform transmissionLightSet)
 {
     varying BsdfBuilderImpl& me = *builder.mImpl;
 
@@ -768,11 +769,24 @@ BsdfBuilder_addMirrorBSDF(
 
     if (trans) {
         BsdfLobe_setLabel(trans, transmissionLabel);
-        BsdfLobe_setLightSet(trans, (uniform intptr_t)lightSet);
+        BsdfLobe_setLightSet(trans, (uniform intptr_t)transmissionLightSet);
         Bsdf_addLobe(me.mBsdf, trans);
     }
 
     accumulateAttenuation(me);
+}
+
+void
+BsdfBuilder_addMirrorBSDF(
+        varying BsdfBuilder& builder,
+        const varying MirrorBSDF& bsdf,
+        const varying float weight,
+        const varying BsdfBuilderBehavior combineBehavior,
+        const uniform int reflectionLabel,
+        const uniform int transmissionLabel,
+        const uniform LightSet * uniform lightSet)
+{
+    BsdfBuilder_addMirrorBSDF(builder, bsdf, weight, combineBehavior, reflectionLabel, transmissionLabel, lightSet, lightSet);
 }
 
 void
@@ -1046,7 +1060,8 @@ BsdfBuilder_addMicrofacetAnisotropicBSDF(
         const varying BsdfBuilderBehavior combineBehavior,
         const uniform int reflectionLabel,
         const uniform int transmissionLabel,
-        const uniform LightSet * uniform lightSet)
+        const uniform LightSet * uniform lightSet,
+        const uniform LightSet * uniform transmissionLightSet)
 {
     varying BsdfBuilderImpl& me = *builder.mImpl;
 
@@ -1184,11 +1199,24 @@ BsdfBuilder_addMicrofacetAnisotropicBSDF(
 
     if (trans) {
         BsdfLobe_setLabel(trans, transmissionLabel);
-        BsdfLobe_setLightSet(trans, (uniform intptr_t)lightSet);
+        BsdfLobe_setLightSet(trans, (uniform intptr_t)transmissionLightSet);
         Bsdf_addLobe(me.mBsdf, trans);
     }
 
     accumulateAttenuation(me);
+}
+
+void
+BsdfBuilder_addMicrofacetAnisotropicBSDF(
+        varying BsdfBuilder& builder,
+        const varying MicrofacetAnisotropicBSDF& bsdf,
+        const varying float weight,
+        const varying BsdfBuilderBehavior combineBehavior,
+        const uniform int reflectionLabel,
+        const uniform int transmissionLabel,
+        const uniform LightSet * uniform lightSet)
+{
+    BsdfBuilder_addMicrofacetAnisotropicBSDF(builder, bsdf, weight, combineBehavior, reflectionLabel, transmissionLabel, lightSet, lightSet);
 }
 
 void
@@ -1199,7 +1227,8 @@ BsdfBuilder_addMicrofacetIsotropicBSDF(
         const varying BsdfBuilderBehavior combineBehavior,
         const uniform int reflectionLabel,
         const uniform int transmissionLabel,
-        const uniform LightSet * uniform lightSet)
+        const uniform LightSet * uniform lightSet,
+        const uniform LightSet * uniform transmissionLightSet)
 {
     varying BsdfBuilderImpl& me = *builder.mImpl;
 
@@ -1365,11 +1394,24 @@ BsdfBuilder_addMicrofacetIsotropicBSDF(
 
     if (trans) {
         BsdfLobe_setLabel(trans, transmissionLabel);
-        BsdfLobe_setLightSet(trans, (uniform intptr_t)lightSet);
+        BsdfLobe_setLightSet(trans, (uniform intptr_t)transmissionLightSet);
         Bsdf_addLobe(me.mBsdf, trans);
     }
 
     accumulateAttenuation(me);
+}
+
+void
+BsdfBuilder_addMicrofacetIsotropicBSDF(
+        varying BsdfBuilder& builder,
+        const varying MicrofacetIsotropicBSDF& bsdf,
+        const varying float weight,
+        const varying BsdfBuilderBehavior combineBehavior,
+        const uniform int reflectionLabel,
+        const uniform int transmissionLabel,
+        const uniform LightSet * uniform lightSet)
+{
+    BsdfBuilder_addMicrofacetIsotropicBSDF(builder, bsdf, weight, combineBehavior, reflectionLabel, transmissionLabel, lightSet, lightSet);
 }
 
 void

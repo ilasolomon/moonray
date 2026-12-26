@@ -976,7 +976,8 @@ public:
                  ispc::BsdfBuilderBehavior combineBehavior,
                  const int reflectionLabel,
                  const int transmissionLabel,
-                 const scene_rdl2::rdl2::LightSet* lightSet)
+                 const scene_rdl2::rdl2::LightSet* lightSet,
+                 const scene_rdl2::rdl2::LightSet* transmissionLightSet)
     {
         const float reflWeight  = weight * component.getReflectionWeight();
         const float transWeight = weight * component.getTransmissionWeight();
@@ -1091,7 +1092,7 @@ public:
         if (trans) {
             trans->setScale(scale * transWeight);
             trans->setLabel(transmissionLabel);
-            trans->setLightSet(lightSet);
+            trans->setLightSet(transmissionLightSet);
             mBsdf.addLobe(trans);
         }
     }
@@ -1213,7 +1214,8 @@ public:
                  ispc::BsdfBuilderBehavior combineBehavior,
                  const int reflectionLabel,
                  const int transmissionLabel,
-                 const scene_rdl2::rdl2::LightSet* lightSet)
+                 const scene_rdl2::rdl2::LightSet* lightSet,
+                 const scene_rdl2::rdl2::LightSet* transmissionLightSet)
     {
         const float reflWeight  = weight * component.getReflectionWeight();
         const float transWeight = weight * component.getTransmissionWeight();
@@ -1355,7 +1357,7 @@ public:
 
         if (trans) {
             trans->setLabel(transmissionLabel);
-            trans->setLightSet(lightSet);
+            trans->setLightSet(transmissionLightSet);
             mBsdf.addLobe(trans);
         }
     }
@@ -1458,7 +1460,8 @@ public:
                  ispc::BsdfBuilderBehavior combineBehavior,
                  const int reflectionLabel,
                  const int transmissionLabel,
-                 const scene_rdl2::rdl2::LightSet* lightSet)
+                 const scene_rdl2::rdl2::LightSet* lightSet,
+                 const scene_rdl2::rdl2::LightSet* transmissionLightSet)
     {
         const float reflWeight  = weight * component.getReflectionWeight();
         const float transWeight = weight * component.getTransmissionWeight();
@@ -1551,7 +1554,7 @@ public:
 
         if (trans) {
             trans->setLabel(transmissionLabel);
-            trans->setLightSet(lightSet);
+            trans->setLightSet(transmissionLightSet);
             mBsdf.addLobe(trans);
         }
     }
@@ -2305,13 +2308,28 @@ BsdfBuilder::add##Type(                                                     \
               ispc::BsdfBuilderBehavior combineBehavior,                    \
               int label1,                                                   \
               int label2,                                                   \
-              const scene_rdl2::rdl2::LightSet* lightSet)                   \
+              const scene_rdl2::rdl2::LightSet* lightSet,                   \
+              const scene_rdl2::rdl2::LightSet* transmissionLightSet)       \
 {                                                                           \
     if (!mImpl->testForVisibility(weight, combineBehavior)) { return; }     \
-    mImpl->addComponent(component, weight, combineBehavior, label1, label2, lightSet); \
+    mImpl->addComponent(component, weight, combineBehavior, label1, label2, \
+                        lightSet, transmissionLightSet);                    \
     if (!mImpl->getInAdjacentBlock()) {                                     \
         mImpl->accumulateAttenuation();                                     \
     }                                                                       \
+}                                                                           \
+                                                                            \
+void                                                                        \
+BsdfBuilder::add##Type(                                                     \
+        const Type &component,                                              \
+              float weight,                                                 \
+              ispc::BsdfBuilderBehavior combineBehavior,                    \
+              int label1,                                                   \
+              int label2,                                                   \
+              const scene_rdl2::rdl2::LightSet* lightSet)                   \
+{                                                                           \
+    add##Type(component, weight, combineBehavior, label1, label2,           \
+              lightSet, lightSet);                                          \
 }
 
 DEFINE_ADDCOMPONENT_1_LABEL(MicrofacetAnisotropicClearcoat)

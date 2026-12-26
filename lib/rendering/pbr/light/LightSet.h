@@ -142,6 +142,12 @@ extern "C" bool
 CPP_LobeLightSetContainsLight(intptr_t lobeLightSet,
                               intptr_t rdlLight);
 
+// True if the lobe light set only selects the lights the lobe takes directly
+// (rdl2::LightSet "direct_only") : it isn't added to the parent lobe light sets
+// of the paths continuing from the lobe.
+extern "C" bool
+CPP_LobeLightSetIsDirectOnly(intptr_t lobeLightSet);
+
 } // namespace pbr
 } // namespace moonray
 

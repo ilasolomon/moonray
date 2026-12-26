@@ -121,6 +121,15 @@ CPP_LobeLightSetContainsLight(intptr_t lobeLightSet,
     return lobeLightSetPtr->contains(rdlLightPtr);
 }
 
+bool
+CPP_LobeLightSetIsDirectOnly(intptr_t lobeLightSet)
+{
+    const scene_rdl2::rdl2::LightSet* lobeLightSetPtr =
+        reinterpret_cast<const scene_rdl2::rdl2::LightSet*>(lobeLightSet);
+
+    return lobeLightSetPtr->getDirectOnly();
+}
+
 //----------------------------------------------------------------------------
 
 } // namespace pbr

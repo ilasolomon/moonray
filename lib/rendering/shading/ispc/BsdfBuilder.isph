@@ -147,6 +147,17 @@ void BsdfBuilder_addMirrorBSDF(
         const uniform int transmissionLabel,
         const uniform LightSet * uniform lightSet = NULL);
 
+// The same with a light set of its own for the transmission lobe.
+void BsdfBuilder_addMirrorBSDF(
+        varying BsdfBuilder& builder,
+        const varying MirrorBSDF& bsdf,
+        const varying float weight,
+        const varying BsdfBuilderBehavior combineBehavior,
+        const uniform int reflectionLabel,
+        const uniform int transmissionLabel,
+        const uniform LightSet * uniform lightSet,
+        const uniform LightSet * uniform transmissionLightSet);
+
 void BsdfBuilder_addMicrofacetAnisotropicBRDF(
         varying BsdfBuilder& builder,
         const varying MicrofacetAnisotropicBRDF& brdf,
@@ -188,6 +199,17 @@ void BsdfBuilder_addMicrofacetAnisotropicBSDF(
         const uniform int transmissionLabel,
         const uniform LightSet * uniform lightSet = NULL);
 
+// The same with a light set of its own for the transmission lobe.
+void BsdfBuilder_addMicrofacetAnisotropicBSDF(
+        varying BsdfBuilder& builder,
+        const varying MicrofacetAnisotropicBSDF& bsdf,
+        const varying float weight,
+        const varying BsdfBuilderBehavior combineBehavior,
+        const uniform int reflectionLabel,
+        const uniform int transmissionLabel,
+        const uniform LightSet * uniform lightSet,
+        const uniform LightSet * uniform transmissionLightSet);
+
 void BsdfBuilder_addMicrofacetIsotropicBSDF(
         varying BsdfBuilder& builder,
         const varying MicrofacetIsotropicBSDF& bsdf,
@@ -196,6 +218,17 @@ void BsdfBuilder_addMicrofacetIsotropicBSDF(
         const uniform int reflectionLabel,
         const uniform int transmissionLabel,
         const uniform LightSet * uniform lightSet = NULL);
+
+// The same with a light set of its own for the transmission lobe.
+void BsdfBuilder_addMicrofacetIsotropicBSDF(
+        varying BsdfBuilder& builder,
+        const varying MicrofacetIsotropicBSDF& bsdf,
+        const varying float weight,
+        const varying BsdfBuilderBehavior combineBehavior,
+        const uniform int reflectionLabel,
+        const uniform int transmissionLabel,
+        const uniform LightSet * uniform lightSet,
+        const uniform LightSet * uniform transmissionLightSet);
 
 void BsdfBuilder_addToonBRDF(
         varying BsdfBuilder& builder,

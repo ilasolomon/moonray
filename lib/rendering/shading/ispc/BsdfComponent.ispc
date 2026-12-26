@@ -167,6 +167,7 @@ MirrorBSDF_init(
     me.mAbbeNumber          = abbeNumber;
     me.mRefractionEta       = refractionEta;
     me.mReflectionWeight    = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight  = transmissionWeight;
     me.mIridescence         = iridescence;
 }
@@ -411,6 +412,7 @@ MicrofacetAnisotropicBSDF_init(
     me.mAbbeNumber               = abbeNumber;
     me.mRefractionEta            = refractionEta;
     me.mReflectionWeight         = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight       = transmissionWeight;
     me.mMicrofacetDistribution   = microfacetDistribution;
     me.mMicrofacetGeometric      = microfacetGeometric;
@@ -448,6 +450,7 @@ MicrofacetAnisotropicBSDF_init(
     me.mAbbeNumber               = abbeNumber;
     me.mRefractionEta            = refractionEta;
     me.mReflectionWeight         = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight       = transmissionWeight;
     me.mMicrofacetDistribution   = microfacetDistribution;
     me.mMicrofacetGeometric      = microfacetGeometric;
@@ -486,6 +489,7 @@ MicrofacetAnisotropicBSDF_init(
     me.mAbbeNumber               = abbeNumber;
     me.mRefractionEta            = refractionEta;
     me.mReflectionWeight         = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight       = transmissionWeight;
     me.mMicrofacetDistribution   = microfacetDistribution;
     me.mMicrofacetGeometric      = microfacetGeometric;
@@ -516,6 +520,7 @@ MicrofacetIsotropicBSDF_init(
     me.mAbbeNumber               = abbeNumber;
     me.mRefractionEta            = refractionEta;
     me.mReflectionWeight         = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight       = transmissionWeight;
     me.mMicrofacetDistribution   = microfacetDistribution;
     me.mMicrofacetGeometric      = microfacetGeometric;
@@ -547,6 +552,7 @@ MicrofacetIsotropicBSDF_init(
     me.mAbbeNumber               = abbeNumber;
     me.mRefractionEta            = refractionEta;
     me.mReflectionWeight         = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight       = transmissionWeight;
     me.mMicrofacetDistribution   = microfacetDistribution;
     me.mMicrofacetGeometric      = microfacetGeometric;
@@ -579,6 +585,7 @@ MicrofacetIsotropicBSDF_init(
     me.mAbbeNumber               = abbeNumber;
     me.mRefractionEta            = refractionEta;
     me.mReflectionWeight         = reflectionWeight;
+    me.mReflectionTint = sWhite;
     me.mTransmissionWeight       = transmissionWeight;
     me.mMicrofacetDistribution   = microfacetDistribution;
     me.mMicrofacetGeometric      = microfacetGeometric;

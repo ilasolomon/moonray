@@ -715,6 +715,9 @@ BsdfBuilder_addMirrorBSDF(
 
         refl = handleIridescence(me, refl, bsdf.mIridescence);
 
+        // The reflection tint (see setReflectionTint() in BsdfComponent.h).
+        BsdfLobe_setScale(refl, bsdf.mReflectionTint);
+
         if (trans) {
             varying Fresnel * uniform oneMinusFresnel = (varying Fresnel * uniform)
                 Arena_alloc(me.mTls->mArena, sizeof(varying OneMinusFresnel));
@@ -729,7 +732,7 @@ BsdfBuilder_addMirrorBSDF(
         const varying Color scale = sWhite * me.mCurrentTransmittance;
         // account for the dielectric/clearcoat lobes above
         if (refl) {
-            BsdfLobe_setScale(refl, scale);
+            BsdfLobe_setScale(refl, scale * bsdf.mReflectionTint);
             refl = placeUnderPreviousLobes(me, refl);
         }
         if (trans) {
@@ -1132,6 +1135,9 @@ BsdfBuilder_addMicrofacetAnisotropicBSDF(
 
         refl = handleIridescence(me, refl, bsdf.mIridescence);
 
+        // The reflection tint (see setReflectionTint() in BsdfComponent.h).
+        BsdfLobe_setScale(refl, bsdf.mReflectionTint);
+
         if (trans) {
 
             varying Fresnel * uniform oneMinusFresnel;
@@ -1160,7 +1166,7 @@ BsdfBuilder_addMicrofacetAnisotropicBSDF(
         const varying Color scale = sWhite * me.mCurrentTransmittance;
         // account for the dielectric/clearcoat lobes above
         if (refl) {
-            BsdfLobe_setScale(refl, scale);
+            BsdfLobe_setScale(refl, scale * bsdf.mReflectionTint);
             refl = placeUnderPreviousLobes(me, refl);
         }
         if (trans) {
@@ -1328,6 +1334,9 @@ BsdfBuilder_addMicrofacetIsotropicBSDF(
 
         refl = handleIridescence(me, refl, bsdf.mIridescence);
 
+        // The reflection tint (see setReflectionTint() in BsdfComponent.h).
+        BsdfLobe_setScale(refl, bsdf.mReflectionTint);
+
         if (trans) {
             varying Fresnel * uniform oneMinusFresnel;
             if (bsdf.mUseTransmissionRoughness) {
@@ -1355,7 +1364,7 @@ BsdfBuilder_addMicrofacetIsotropicBSDF(
         const varying Color scale = sWhite * me.mCurrentTransmittance;
         // account for the dielectric/clearcoat lobes above
         if (refl) {
-            BsdfLobe_setScale(refl, scale);
+            BsdfLobe_setScale(refl, scale * bsdf.mReflectionTint);
             refl = placeUnderPreviousLobes(me, refl);
         }
         if (trans) {

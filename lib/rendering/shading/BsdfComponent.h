@@ -386,6 +386,11 @@ public:
     finline float                           getRefractionEta()      const { return mRefractionEta; }
     finline float                           getReflectionWeight()   const { return mReflectionWeight; }
     finline float                           getTransmissionWeight() const { return mTransmissionWeight; }
+    // Tints the reflection only (MaterialX's `dielectric_bsdf` tint in a reflection
+    // layer, standard_surface's and OpenPBR's dielectric `specular_color`). The light
+    // that isn't reflected is still one minus the untinted Fresnel. White by default.
+    finline void setReflectionTint(const scene_rdl2::math::Color& tint) { mReflectionTint = tint; }
+    finline const scene_rdl2::math::Color& getReflectionTint() const { return mReflectionTint; }
 
 private:
     scene_rdl2::math::Vec3f mN;
@@ -395,6 +400,7 @@ private:
     float                   mRefractionEta;
     float                   mReflectionWeight;
     float                   mTransmissionWeight;
+    scene_rdl2::math::Color mReflectionTint = scene_rdl2::math::sWhite;
 };
 
 // Represents a stand-alone anisotropic microfacet reflection,
@@ -782,6 +788,11 @@ public:
     finline float                          getRefractionEta()            const { return mRefractionEta; }
     finline float                          getReflectionWeight()         const { return mReflectionWeight; }
     finline float                          getTransmissionWeight()       const { return mTransmissionWeight; }
+    // Tints the reflection only (MaterialX's `dielectric_bsdf` tint in a reflection
+    // layer, standard_surface's and OpenPBR's dielectric `specular_color`). The light
+    // that isn't reflected is still one minus the untinted Fresnel. White by default.
+    finline void setReflectionTint(const scene_rdl2::math::Color& tint) { mReflectionTint = tint; }
+    finline const scene_rdl2::math::Color& getReflectionTint() const { return mReflectionTint; }
 
 private:
     scene_rdl2::math::Vec3f             mN;
@@ -799,6 +810,7 @@ private:
     float                               mRefractionEta;
     float                               mReflectionWeight;
     float                               mTransmissionWeight;
+    scene_rdl2::math::Color mReflectionTint = scene_rdl2::math::sWhite;
 };
 
 // Represents a dielectric isotropic microfacet reflection with
@@ -860,6 +872,11 @@ public:
     finline float                          getRefractionEta()            const { return mRefractionEta; }
     finline float                          getReflectionWeight()         const { return mReflectionWeight; }
     finline float                          getTransmissionWeight()       const { return mTransmissionWeight; }
+    // Tints the reflection only (MaterialX's `dielectric_bsdf` tint in a reflection
+    // layer, standard_surface's and OpenPBR's dielectric `specular_color`). The light
+    // that isn't reflected is still one minus the untinted Fresnel. White by default.
+    finline void setReflectionTint(const scene_rdl2::math::Color& tint) { mReflectionTint = tint; }
+    finline const scene_rdl2::math::Color& getReflectionTint() const { return mReflectionTint; }
 
 private:
     scene_rdl2::math::Vec3f             mN;
@@ -874,6 +891,7 @@ private:
     float                               mRefractionEta;
     float                               mReflectionWeight;
     float                               mTransmissionWeight;
+    scene_rdl2::math::Color mReflectionTint = scene_rdl2::math::sWhite;
 };
 
 class DipoleDiffusion : public BsdfComponent

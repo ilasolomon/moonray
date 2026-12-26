@@ -1083,7 +1083,7 @@ public:
         }
 
         if (refl) {
-            refl->setScale(scale);
+            refl->setScale(scale * component.getReflectionTint());
             refl->setLabel(reflectionLabel);
             refl->setLightSet(lightSet);
             mBsdf.addLobe(refl);
@@ -1317,7 +1317,7 @@ public:
             scale *= mCurrentTransmittance;
             // account for the dielectric/clearcoat lobes above
             if (refl) {
-                refl->setScale(scale);
+                refl->setScale(scale * component.getReflectionTint());
                 refl = placeUnderPreviousLobes(refl);
             }
             if (trans) {
@@ -1325,7 +1325,7 @@ public:
                 trans = placeUnderPreviousLobes(trans);
             }
         } else {
-            if (refl) { refl->setScale(scale); }
+            if (refl) { refl->setScale(scale * component.getReflectionTint()); }
             if (trans) { trans->setScale(scale * transWeight); }
         }
 
@@ -1514,7 +1514,7 @@ public:
             scale *= mCurrentTransmittance;
             // account for the dielectric/clearcoat lobes above
             if (refl) {
-                refl->setScale(scale);
+                refl->setScale(scale * component.getReflectionTint());
                 refl = placeUnderPreviousLobes(refl);
             }
             if (trans) {
@@ -1522,7 +1522,7 @@ public:
                 trans = placeUnderPreviousLobes(trans);
             }
         } else {
-            if (refl) { refl->setScale(scale); }
+            if (refl) { refl->setScale(scale * component.getReflectionTint()); }
             if (trans) { trans->setScale(scale * transWeight); }
         }
 

@@ -785,14 +785,21 @@ VdbVolume::evalVolumeCoefficients(mcrt_common::ThreadLocalState* tls,
                                              mode));
     *albedo = Color(1.0f);
     if (temperature) {
-        const auto colorVector = mEmissionSampler.eval(tls,
-                                                       volumeId,
-                                                       p,
-                                                       Interpolation::POINT);
+        if (mHasEmissionField) {
+            const auto colorVector = mEmissionSampler.eval(tls,
+                                                           volumeId,
+                                                           p,
+                                                           Interpolation::POINT);
 
-        *temperature = Color(colorVector.x(),
-                             colorVector.y(),
-                             colorVector.z());
+            *temperature = Color(colorVector.x(),
+                                 colorVector.y(),
+                                 colorVector.z());
+        } else {
+            // Gaffer : without an emission grid, the volume shader's emission is
+            // used as it is, as for meshes (see Primitive::evalVolumeCoefficients()).
+            // Sampling the missing grid gave 0, so a VDB couldn't emit.
+            *temperature = Color(1.0f);
+        }
     }
 
     *extinction *= sampleBakedDensity(tls,
@@ -805,6 +812,11 @@ VdbVolume::evalTemperature(mcrt_common::ThreadLocalState* tls,
                            uint32_t volumeId,
                            const Vec3f& pSample) const
 {
+    if (!mHasEmissionField) {
+        // Gaffer : as in evalVolumeCoefficients().
+        return Color(1.0f);
+    }
+
     const openvdb::Vec3d p(pSample[0],
                            pSample[1],
                            pSample[2]);

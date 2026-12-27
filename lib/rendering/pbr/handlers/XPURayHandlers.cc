@@ -541,7 +541,8 @@ xpuRayBundleHandler(mcrt_common::ThreadLocalState *tls,
 
                     LightIntersection hitLightIsect;
                     int numHits = 0;
-                    const Light *hitLight;
+                    // Gaffer : a second `const Light *hitLight` here hid the one
+                    // the light path AOVs below test.
 
                     SequenceIDIntegrator sid(rs->mSubpixel.mPixel,
                                              rs->mSubpixel.mSubpixelIndex,
@@ -587,6 +588,12 @@ xpuRayBundleHandler(mcrt_common::ThreadLocalState *tls,
                         alpha = rs->mPathVertex.pathPixelWeight * (1.f - reduceTransparency(rs->mVolTalpha));
                     }
                 }
+
+                // Gaffer : the light alone, for the light path AOVs below. The volume's
+                // radiance goes to them from the volume integrator, with its own
+                // events : adding it here counted it twice (`C[LO]` was the whole
+                // pixel where a camera ray passed through smoke to the sky).
+                const scene_rdl2::math::Color lightRadiance = radiance;
 
                 // add in any volume radiance
                 radiance += rs->mVolRad;
@@ -645,7 +652,10 @@ xpuRayBundleHandler(mcrt_common::ThreadLocalState *tls,
                     if (rs->mRay.getDepth() == 0) {
                         if (hitLight) {
                             // case 1
-                            int lpeStateId = rs->mPathVertex.lpeStateId;
+                            // Gaffer : this assigned a new lpeStateId that hid the one
+                            // used below, so camera rays that hit a light added nothing
+                            // to the light path AOVs.
+                            lpeStateId = rs->mPathVertex.lpeStateId;
                             if (lpeStateId >= 0) {
                                 // transition to light event
                                 lpeStateId = lightAovs.lightEventTransition(pbrTls, lpeStateId, hitLight);
@@ -661,7 +671,7 @@ xpuRayBundleHandler(mcrt_common::ThreadLocalState *tls,
                         // accumulate results. As this has to do with directly hitting a light, we don't have
                         // to worry about pre-occlusion LPEs here.
                         aovAccumLightAovsBundled(pbrTls, *fs.mAovSchema,
-                                                 lightAovs, radiance, nullptr, AovSchema::sLpePrefixNone, lpeStateId,
+                                                 lightAovs, lightRadiance, nullptr, AovSchema::sLpePrefixNone, lpeStateId,
                                                  rad->mPixel, rad->mDeepDataHandle);
                     }
                 }

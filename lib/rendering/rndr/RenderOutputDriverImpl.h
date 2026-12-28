@@ -263,6 +263,12 @@ private:
 
     std::string showDenoiseInfo() const;
 
+    // Denoises the final outputs whose "denoise" attribute is on (see writeFinal()) : `result`
+    // gets `aovBuffers` with those buffers replaced by denoised ones. Returns false, leaving
+    // `result` alone, when there is nothing to denoise.
+    bool denoiseAovBuffers(const std::vector<scene_rdl2::fb_util::VariablePixelBuffer> &aovBuffers,
+                           std::vector<scene_rdl2::fb_util::VariablePixelBuffer> &result) const;
+
     void setPrimaryAovIdx(int primaryAovIdx) { mPrimaryAovIdx = primaryAovIdx; }
 
     //------------------------------

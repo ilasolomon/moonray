@@ -124,6 +124,12 @@ target_link_libraries(${component}
         embree
 )
 
+# Denoising of render outputs with "denoise" on (RenderOutputDriverImplWrite.cc).
+target_link_libraries(${component}
+    PRIVATE
+        McrtDenoise::denoiser
+)
+
 # If at Dreamworks add a SConscript stub file so others can use this library.
 SConscript_Stub(${component})
 

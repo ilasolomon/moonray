@@ -12,8 +12,12 @@
 #include "ResumeHistoryMetaData.h"
 
 #include <moonray/rendering/pbr/core/DeepBuffer.h>
+#include <mcrt_denoise/denoiser/Denoiser.h>
 #include <scene_rdl2/common/grid_util/Sha1Util.h>
 #include <scene_rdl2/render/util/Strings.h>
+#include <scene_rdl2/render/logging/logging.h>
+
+#include <cstdlib>
 
 // This directive is used to verify logic correctness between ENQ and DEQ action by SHA1 hash value.
 // We can control hash computation precision as well.
@@ -420,6 +424,157 @@ RenderOutputDriver::Impl::writeCheckpointResumeMetadata(const unsigned checkpoin
 //------------------------------------------------------------------------------------------
 //------------------------------------------------------------------------------------------
 
+namespace {
+
+// A FLOAT, FLOAT2, FLOAT3 or FLOAT4 buffer as RGBA, the denoiser's layout.
+bool
+toRgba(const scene_rdl2::fb_util::VariablePixelBuffer &buffer, std::vector<float> &rgba, int &numChannels)
+{
+    using Format = scene_rdl2::fb_util::VariablePixelBuffer::Format;
+    switch (buffer.getFormat()) {
+    case Format::FLOAT  : numChannels = 1; break;
+    case Format::FLOAT2 : numChannels = 2; break;
+    case Format::FLOAT3 : numChannels = 3; break;
+    case Format::FLOAT4 : numChannels = 4; break;
+    default : return false;
+    }
+    const size_t area = buffer.getArea();
+    const size_t stride = buffer.getSizeOfPixel() / sizeof(float);
+    const float *data = reinterpret_cast<const float *>(buffer.getData());
+    rgba.assign(area * 4, 0.0f);
+    for (size_t i = 0; i < area; ++i) {
+        for (int c = 0; c < numChannels; ++c) {
+            rgba[i * 4 + c] = data[i * stride + c];
+        }
+        if (numChannels < 4) {
+            rgba[i * 4 + 3] = 1.0f;
+        }
+    }
+    return true;
+}
+
+// The denoiser named by $MOONRAY_DENOISER_MODE (as the `denoise` command's -mode : optix, oidn,
+// oidn_cpu or oidn_cuda), OptiX by default.
+moonray::denoiser::DenoiserMode
+denoiserMode(std::string &name)
+{
+    const char *env = std::getenv("MOONRAY_DENOISER_MODE");
+    name = env && *env ? env : "optix";
+    if (name == "oidn")      return moonray::denoiser::OPEN_IMAGE_DENOISE;
+    if (name == "oidn_cpu")  return moonray::denoiser::OPEN_IMAGE_DENOISE_CPU;
+    if (name == "oidn_cuda") return moonray::denoiser::OPEN_IMAGE_DENOISE_CUDA;
+    if (name != "optix") {
+        scene_rdl2::logging::Logger::warn("[MCRT-RENDER] unknown MOONRAY_DENOISER_MODE \"", name, "\", using optix");
+        name = "optix";
+    }
+    return moonray::denoiser::OPTIX;
+}
+
+} // namespace
+
+bool
+RenderOutputDriver::Impl::denoiseAovBuffers(const std::vector<scene_rdl2::fb_util::VariablePixelBuffer> &aovBuffers,
+                                            std::vector<scene_rdl2::fb_util::VariablePixelBuffer> &result) const
+{
+    std::vector<unsigned> outputs;
+    for (unsigned indx = 0; indx < mEntries.size(); ++indx) {
+        const scene_rdl2::rdl2::RenderOutput *ro = mEntries[indx]->mRenderOutput;
+        if (!ro->getDenoise()) continue;
+        const int aovIdx = getAovBuffer(indx);
+        if (aovIdx < 0 || aovIdx >= static_cast<int>(aovBuffers.size()) || isVisibilityAov(indx)) {
+            scene_rdl2::logging::Logger::warn("[MCRT-RENDER] render output ", ro->getName(),
+                                              " can't be denoised : it has no image buffer");
+            continue;
+        }
+        outputs.push_back(indx);
+    }
+    if (outputs.empty()) {
+        return false;
+    }
+    if (mRenderContext && (mRenderContext->getSceneContext().getResumableOutput() ||
+                           mRenderContext->getSceneContext().getResumeRender())) {
+        // Resumable outputs keep what's needed to go on rendering, which a denoised image isn't.
+        scene_rdl2::logging::Logger::warn("[MCRT-RENDER] render outputs aren't denoised with resumable output");
+        return false;
+    }
+
+    // The guides : the render outputs that are denoiser inputs.
+    auto guide = [&](const int indx, const char *what, std::vector<float> &rgba) -> bool {
+        if (indx < 0) return false;
+        const int aovIdx = getAovBuffer(indx);
+        int numChannels = 0;
+        if (aovIdx < 0 || aovIdx >= static_cast<int>(aovBuffers.size()) ||
+            !toRgba(aovBuffers[aovIdx], rgba, numChannels) || numChannels < 3) {
+            scene_rdl2::logging::Logger::warn("[MCRT-RENDER] render output ", mEntries[indx]->mRenderOutput->getName(),
+                                              " can't be the denoiser's ", what, " input : it isn't a colour or vector");
+            return false;
+        }
+        return true;
+    };
+    std::vector<float> albedo, normals;
+    const bool useAlbedo = guide(mDenoiserAlbedoInput, "albedo", albedo);
+    const bool useNormals = guide(mDenoiserNormalInput, "normal", normals);
+
+    std::string modeName;
+    const moonray::denoiser::DenoiserMode mode = denoiserMode(modeName);
+
+    result = aovBuffers; // Shares the buffers : those denoised are replaced, not written to.
+    std::unique_ptr<moonray::denoiser::Denoiser> denoiser;
+    for (const unsigned indx : outputs) {
+        const scene_rdl2::rdl2::RenderOutput *ro = mEntries[indx]->mRenderOutput;
+        const scene_rdl2::fb_util::VariablePixelBuffer &input = aovBuffers[getAovBuffer(indx)];
+        std::vector<float> rgba;
+        int numChannels = 0;
+        if (!toRgba(input, rgba, numChannels)) {
+            scene_rdl2::logging::Logger::warn("[MCRT-RENDER] render output ", ro->getName(),
+                                              " can't be denoised : its buffer isn't floats");
+            continue;
+        }
+        const unsigned width = input.getWidth(), height = input.getHeight();
+        if ((useAlbedo && albedo.size() != rgba.size()) || (useNormals && normals.size() != rgba.size())) {
+            scene_rdl2::logging::Logger::warn("[MCRT-RENDER] render output ", ro->getName(),
+                                              " can't be denoised : its size differs from the denoiser inputs'");
+            continue;
+        }
+
+        std::string error;
+        if (!denoiser || denoiser->imageWidth() != static_cast<int>(width) ||
+            denoiser->imageHeight() != static_cast<int>(height)) {
+            denoiser = std::make_unique<moonray::denoiser::Denoiser>(mode, width, height, useAlbedo, useNormals, &error);
+            if (!error.empty()) {
+                scene_rdl2::logging::Logger::warn("[MCRT-RENDER] denoiser ", modeName, " : ", error,
+                                                  " : render outputs aren't denoised");
+                result.clear();
+                return false;
+            }
+        }
+        std::vector<float> denoised(rgba.size());
+        denoiser->denoise(rgba.data(), useAlbedo ? albedo.data() : nullptr, useNormals ? normals.data() : nullptr,
+                          denoised.data(), &error);
+        if (!error.empty()) {
+            scene_rdl2::logging::Logger::warn("[MCRT-RENDER] render output ", ro->getName(),
+                                              " : denoiser ", modeName, " : ", error);
+            continue;
+        }
+
+        scene_rdl2::fb_util::VariablePixelBuffer output;
+        output.init(input.getFormat(), width, height);
+        const size_t stride = output.getSizeOfPixel() / sizeof(float);
+        float *data = reinterpret_cast<float *>(output.getData());
+        for (size_t i = 0, area = output.getArea(); i < area; ++i) {
+            for (int c = 0; c < numChannels; ++c) {
+                // Denoisers leave alpha alone : keep it as it was.
+                data[i * stride + c] = c < 3 ? denoised[i * 4 + c] : rgba[i * 4 + c];
+            }
+        }
+        result[getAovBuffer(indx)] = output;
+        scene_rdl2::logging::Logger::info("[MCRT-RENDER] denoised render output ", ro->getName(), " with ", modeName,
+                                          useAlbedo ? (useNormals ? " (albedo and normal inputs)" : " (albedo input)") :
+                                          (useNormals ? " (normal input)" : " (no inputs)"));
+    }
+    return true;
+}
+
 void
 RenderOutputDriver::writeFinal(const pbr::DeepBuffer *deepBuffer,
                                pbr::CryptomatteBuffer *cryptomatteBuffer,
@@ -433,9 +588,13 @@ RenderOutputDriver::writeFinal(const pbr::DeepBuffer *deepBuffer,
 // This function writes image as final output.
 //
 {
+    // Render outputs with "denoise" on are denoised in the final output only : checkpoints
+    // keep the render's own buffers.
+    std::vector<scene_rdl2::fb_util::VariablePixelBuffer> denoisedBuffers;
+    const bool denoised = mImpl->denoiseAovBuffers(aovBuffers, denoisedBuffers);
     mImpl->write(false, false,
                  deepBuffer, cryptomatteBuffer, heatMap, weightBuffer,
-                 renderBufferOdd, &aovBuffers, &displayFilterBuffers, 0,
+                 renderBufferOdd, denoised ? &denoisedBuffers : &aovBuffers, &displayFilterBuffers, 0,
                  cache, nullptr);
 }
 

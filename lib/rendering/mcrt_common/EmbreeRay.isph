@@ -1,0 +1,30 @@
+// Copyright (c) 2026, Gaffer[X] contributors
+// SPDX-License-Identifier: Apache-2.0
+
+#pragma once
+
+#include <embree4/rtcore.isph>
+#include <embree4/rtcore_ray.isph>
+
+// MoonRay relies on Embree skipping rays which contain NaNs, infinities or huge values. Embree only does that if it
+// was built with EMBREE_IGNORE_INVALID_RAYS, and one which is shared with other software (such as Gaffer's) may not
+// have been. So we make the same test as Embree (RayK::valid()) before calling it. A ray which fails must be left as
+// it is, which means that it didn't hit anything.
+
+// Embree's FLT_LARGE. Also in EmbreeRay.h.
+static const uniform float sEmbreeMaxRayValue = 1.844E18f;
+
+inline varying bool
+isValidEmbreeRay(const varying RTCRay &ray)
+{
+    // These comparisons are false for NaN. Infinite distances are valid.
+    return abs(ray.org_x) <= sEmbreeMaxRayValue &
+           abs(ray.org_y) <= sEmbreeMaxRayValue &
+           abs(ray.org_z) <= sEmbreeMaxRayValue &
+           abs(ray.dir_x) <= sEmbreeMaxRayValue &
+           abs(ray.dir_y) <= sEmbreeMaxRayValue &
+           abs(ray.dir_z) <= sEmbreeMaxRayValue &
+           ray.tnear == ray.tnear &
+           ray.tfar == ray.tfar;
+}
+

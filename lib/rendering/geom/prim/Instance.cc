@@ -12,6 +12,7 @@
 #include <moonray/rendering/geom/prim/GeomTLState.h>
 #include <moonray/rendering/geom/prim/PrimitivePrivateAccess.h>
 #include <moonray/rendering/geom/prim/VolumeAssignmentTable.h>
+#include <moonray/rendering/mcrt_common/EmbreeRay.h>
 
 #include <scene_rdl2/common/math/ispc/Typesv.h>
 #include <scene_rdl2/common/math/ispc/Xformv.h>
@@ -145,9 +146,12 @@ intersectFunc(const RTCIntersectFunctionNArguments* args)
         rtcInitIntersectArguments(&args);
         args.context = &(context->mRtcContext);
 
-        rtcIntersect1(referenceScene,
-                      &localRay,
-                      &args);
+        // The transform may have made the ray invalid
+        if (mcrt_common::isValidEmbreeRay(localRay.ray)) {
+            rtcIntersect1(referenceScene,
+                          &localRay,
+                          &args);
+        }
 
         if (localRay.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
             // no new intersection found, restore original intersection state
@@ -275,7 +279,10 @@ occludedFunc(const RTCOccludedFunctionNArguments* args)
         rtcInitOccludedArguments(&oargs);
         oargs.context = &(context->mRtcContext);
 
-        rtcOccluded1(referenceScene, &localRay, &oargs);
+        // The transform may have made the ray invalid
+        if (mcrt_common::isValidEmbreeRay(localRay)) {
+            rtcOccluded1(referenceScene, &localRay, &oargs);
+        }
 
         context->mRtcContext.instID[0] = RTC_INVALID_GEOMETRY_ID;
         RTCRayN_tfar(rays, N, index) = localRay.tfar;

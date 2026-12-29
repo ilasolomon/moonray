@@ -22,6 +22,7 @@
 #include <moonray/rendering/geom/prim/PolyMesh.h>
 #include <moonray/rendering/geom/prim/PrimitivePrivateAccess.h>
 #include <moonray/rendering/geom/prim/VdbVolume.h>
+#include <moonray/rendering/mcrt_common/EmbreeRay.h>
 
 #include <scene_rdl2/common/rec_time/RecTime.h>
 #include <scene_rdl2/render/util/stdmemory.h>
@@ -801,7 +802,9 @@ EmbreeAccelerator::intersect(mcrt_common::Ray& ray) const
     rtcInitIntersectArguments(&args);
     args.context = &context.mRtcContext;
 
-    rtcIntersect1(mRootScene, (RTCRayHit*)&ray, &args);
+    if (mcrt_common::isValidEmbreeRay(*(const RTCRay*)&ray)) {
+        rtcIntersect1(mRootScene, (RTCRayHit*)&ray, &args);
+    }
 
     if (ray.geomID != RTC_INVALID_GEOMETRY_ID &&
         ray.instID == RTC_INVALID_GEOMETRY_ID) {
@@ -834,7 +837,9 @@ EmbreeAccelerator::occluded(mcrt_common::Ray& ray) const
     rtcInitOccludedArguments(&args);
     args.context = &context.mRtcContext;
 
-    rtcOccluded1(mRootScene, (RTCRay*)&ray, &args);
+    if (mcrt_common::isValidEmbreeRay(*(const RTCRay*)&ray)) {
+        rtcOccluded1(mRootScene, (RTCRay*)&ray, &args);
+    }
 
     return ray.tfar < 0.0f;
 }

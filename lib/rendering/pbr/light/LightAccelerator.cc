@@ -8,6 +8,7 @@
 #include <moonray/rendering/pbr/light/LightAccelerator_ispc_stubs.h>
 
 #include <moonray/common/mcrt_macros/moonray_static_check.h>
+#include <moonray/rendering/mcrt_common/EmbreeRay.h>
 
 #include <scene_rdl2/common/math/ispc/Typesv.h>
 
@@ -21,20 +22,14 @@ using namespace scene_rdl2::math;
     const auto& rtcIntersectv = rtcIntersect4;
     typedef RTCRayHit4 RTCRayHitv;
     typedef RTCRay4 RTCRayv;
-    __align(32) static constexpr int sAllValidMask[4] = {
-        -1, -1, -1, -1};
 #elif (VLEN == 8u)
     const auto& rtcIntersectv = rtcIntersect8;
     typedef RTCRayHit8 RTCRayHitv;
     typedef RTCRay8 RTCRayv;
-     __align(32) static constexpr int sAllValidMask[8] = {
-        -1, -1, -1, -1, -1, -1, -1, -1};
 #elif (VLEN == 16u)
     const auto& rtcIntersectv = rtcIntersect16;
     typedef RTCRayHit16 RTCRayHitv;
     typedef RTCRay16 RTCRayv;
-    static constexpr __align(64) int sAllValidMask[16] = {
-        -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
 #endif
 
 LightAccelerator::LightAccelerator() :
@@ -316,7 +311,9 @@ LightAccelerator::intersectBounded(const Vec3f &P,  const Vec3f* N, const Vec3f 
     rtcInitIntersectArguments(&args);
     args.context = &context.mRtcContext;
 
-    rtcIntersect1(mRtcScene, &rayHit, &args);
+    if (mcrt_common::isValidEmbreeRay(rayHit.ray)) {
+        rtcIntersect1(mRtcScene, &rayHit, &args);
+    }
 
     if (rayHit.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
         isect.distance = maxDistance;
@@ -422,7 +419,12 @@ extern "C" void CPP_lightIntersect(RTCScene scene, RTCRayHitv& rayHitv,
     rtcInitIntersectArguments(&args);
     args.context = &context.mRtcContext;
 
-    rtcIntersectv(sAllValidMask, scene, &rayHitv, &args);
+    __align(64) int validMask[VLEN];
+    for (int i = 0; i < VLEN; ++i) {
+        validMask[i] = mcrt_common::isValidEmbreeRay(rayHitv.ray, i) ? -1 : 0;
+    }
+
+    rtcIntersectv(validMask, scene, &rayHitv, &args);
 
     // need to update the sample number for the ispc SampleIntegrator1D struct
     for (int i = 0; i < VLEN; ++i) {

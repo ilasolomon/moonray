@@ -11,6 +11,7 @@
 #include <moonray/rendering/shading/ShadingTLState.h>
 #include <moonray/rendering/shading/State.h>
 #include <moonray/rendering/geom/prim/Mesh.h>
+#include <moonray/rendering/mcrt_common/EmbreeRay.h>
 #include <moonray/rendering/mcrt_common/SOAUtil.h>
 #include <moonray/rendering/mcrt_common/ProfileAccumulatorHandles.h>
 #include <moonray/rendering/pbr/light/MeshLight_ispc_stubs.h>
@@ -1605,7 +1606,9 @@ MeshLight::intersect(const scene_rdl2::math::Vec3f &p, const scene_rdl2::math::V
     rtcInitIntersectArguments(&args);
     args.context = &context.mRtcContext;
 
-    rtcIntersect1(mRtcScene, &rayHit, &args);
+    if (mcrt_common::isValidEmbreeRay(rayHit.ray)) {
+        rtcIntersect1(mRtcScene, &rayHit, &args);
+    }
 
     if (rayHit.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
         return false;

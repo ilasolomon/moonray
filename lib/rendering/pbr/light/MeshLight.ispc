@@ -5,6 +5,7 @@
 #include "MeshLight.isph"
 #include <moonray/rendering/pbr/core/RayState.isph>
 #include <moonray/rendering/pbr/core/Util.isph>
+#include <moonray/rendering/mcrt_common/EmbreeRay.isph>
 #include <moonray/rendering/shading/ispc/Shading.isph>
 
 #include <scene_rdl2/common/platform/IspcUtil.isph>
@@ -330,7 +331,9 @@ MeshLight_intersect(const uniform Light * uniform li,
     rtcInitIntersectArguments(&args);
     args.flags = RTC_RAY_QUERY_FLAG_INCOHERENT;
 
-    rtcIntersectV(light->mRtcScene, &rayHit, &args);
+    if (isValidEmbreeRay(rayHit.ray)) {
+        rtcIntersectV(light->mRtcScene, &rayHit, &args);
+    }
 
     if (rayHit.hit.geomID == RTC_INVALID_GEOMETRY_ID) {
         return false;

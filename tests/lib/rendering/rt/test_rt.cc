@@ -17,10 +17,67 @@
 
 #include <tbb/tick_count.h>
 
+#include <cstring>
+#include <limits>
+
 CPPUNIT_TEST_SUITE_REGISTRATION(TestRenderingRT);
 
 using namespace moonray;
 using namespace moonray::rt;
+
+// Rays which contain NaNs or huge values must be left alone and hit nothing, however Embree was built.
+// Expects a surface which the ray from (0.5, 0.5, 0) along -z hits.
+static void
+checkInvalidRays(const EmbreeAccelerator& bvh)
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float inf = std::numeric_limits<float>::infinity();
+
+    const auto makeRay = [] {
+        mcrt_common::Ray ray;
+        ray.org = scene_rdl2::math::Vec3f(0.5f, 0.5f,  0.0f);
+        ray.dir = scene_rdl2::math::Vec3f(0.0f, 0.0f, -1.0f);
+        return ray;
+    };
+
+    const auto checkMiss = [&bvh](const std::string& name, const mcrt_common::Ray& invalidRay) {
+        mcrt_common::Ray ray = invalidRay;
+        bvh.intersect(ray);
+        CPPUNIT_ASSERT_MESSAGE(name + " : intersect", ray.geomID == RTC_INVALID_GEOMETRY_ID);
+        // Compares bits, as the distance may be NaN
+        CPPUNIT_ASSERT_MESSAGE(name + " : distance", !std::memcmp(&ray.tfar, &invalidRay.tfar, sizeof(float)));
+        ray = invalidRay;
+        CPPUNIT_ASSERT_MESSAGE(name + " : occluded", !bvh.occluded(ray));
+    };
+
+    for (const float value : { nan, inf, -inf, 1e19f, -1e19f }) {
+        for (int axis = 0; axis < 3; ++axis) {
+            const std::string name = std::to_string(value) + " on axis " + std::to_string(axis);
+            mcrt_common::Ray ray = makeRay();
+            ray.org[axis] = value;
+            checkMiss("Origin " + name, ray);
+            ray = makeRay();
+            ray.dir[axis] = value;
+            checkMiss("Direction " + name, ray);
+        }
+    }
+
+    mcrt_common::Ray ray = makeRay();
+    ray.tnear = nan;
+    checkMiss("Start NaN", ray);
+    ray = makeRay();
+    ray.tfar = nan;
+    checkMiss("End NaN", ray);
+
+    // An infinite distance is valid
+    ray = makeRay();
+    ray.tfar = inf;
+    bvh.intersect(ray);
+    CPPUNIT_ASSERT(ray.geomID != RTC_INVALID_GEOMETRY_ID);
+    ray = makeRay();
+    ray.tfar = inf;
+    CPPUNIT_ASSERT(bvh.occluded(ray));
+}
 
 void TestRenderingRT::testRay()
 {
@@ -118,6 +175,8 @@ void TestRenderingRT::testIntersectPolygon()
     bvh.intersect(ray4);
     bool correctRay4 = ray4.geomID == RTC_INVALID_GEOMETRY_ID &&
         scene_rdl2::math::isEqual(ray4.tfar, FLT_MAX);
+
+    checkInvalidRays(bvh);
 
     // update the scene and BVH
 

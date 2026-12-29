@@ -4,7 +4,7 @@
 ///
 ///
 
-#include "SocketStream.h"
+#include <moonray/rendering/rndr/statistics/SocketStream.h>
 
 #include <cassert>
 #include <cstdio>
@@ -19,12 +19,47 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+namespace {
+
+#ifdef _WIN32
+bool
+sockStartup()
+{
+    static const bool started = [] { WSADATA data; return WSAStartup(MAKEWORD(2, 2), &data) == 0; }();
+    return started;
+}
+
+// Also sets errno, which is what the code below tests
+ssize_t
+sockResult(int result)
+{
+    if (result == SOCKET_ERROR) {
+        const int error = WSAGetLastError();
+        errno = error == WSAEWOULDBLOCK ? EWOULDBLOCK : error == WSAEINTR ? EINTR : EIO;
+    }
+    return result;
+}
+
+int sockClose(int fd) { return closesocket(fd); }
+ssize_t sockRead(int fd, char* buf, ssize_t count) { return sockResult(recv(fd, buf, static_cast<int>(count), 0)); }
+ssize_t sockWrite(int fd, const char* buf, ssize_t count) { return sockResult(send(fd, buf, static_cast<int>(count), 0)); }
+#else
+bool sockStartup() { return true; }
+int sockClose(int fd) { return close(fd); }
+ssize_t sockRead(int fd, char* buf, ssize_t count) { return read(fd, buf, count); }
+ssize_t sockWrite(int fd, const char* buf, ssize_t count) { return write(fd, buf, count); }
+#endif
+
+} // namespace
+
 namespace moonray {
 namespace stats {
 
 ListeningSocket::ListeningSocket(int port) :
     mFD(-1)
 {
+    sockStartup();
+
     addrinfo hints;
     memset(&hints, 0, sizeof(addrinfo));
     hints.ai_family    = AF_UNSPEC;  // Allow IPv4 or IPv6
@@ -59,7 +94,7 @@ ListeningSocket::ListeningSocket(int port) :
             break;
         }
 
-        close(sfd);
+        sockClose(sfd);
     }
 
     freeaddrinfo(result);
@@ -95,7 +130,7 @@ ListeningSocket& ListeningSocket::operator=(ListeningSocket&& other) noexcept
 ListeningSocket::~ListeningSocket()
 {
     if (mFD >= 0) {
-        close(mFD);
+        sockClose(mFD);
     }
 }
 
@@ -106,13 +141,15 @@ ListeningSocket::operator bool() const noexcept
 
 int ListeningSocket::getPortNumber() const
 {
-    sockaddr_in addr;
-    socklen_t addrlen = sizeof(addr);
-    std::memset(&addr, 0, addrlen);
-    if (getsockname(mFD, reinterpret_cast<sockaddr*>(&addr), &addrlen) < 0) {
+    sockaddr_storage storage; // Large enough for IPv6, which Windows insists on
+    socklen_t addrlen = sizeof(storage);
+    std::memset(&storage, 0, addrlen);
+    if (getsockname(mFD, reinterpret_cast<sockaddr*>(&storage), &addrlen) < 0) {
         throw SocketException("Error in getsockname");
     }
-    return ntohs(addr.sin_port);
+    const auto port = storage.ss_family == AF_INET6 ? reinterpret_cast<const sockaddr_in6&>(storage).sin6_port
+                                                    : reinterpret_cast<const sockaddr_in&>(storage).sin_port;
+    return ntohs(port);
 }
 
 void ListeningSocket::swap(ListeningSocket& other) noexcept
@@ -128,12 +165,14 @@ Socket::Socket() noexcept :
 Socket::~Socket()
 {
     if (mFD >= 0) {
-        close(mFD);
+        sockClose(mFD);
     }
 }
 
 Socket Socket::as_client(const std::string& hostname, int port)
 {
+    sockStartup();
+
     addrinfo hints;
     memset(&hints, 0, sizeof(addrinfo));
     hints.ai_family   = AF_UNSPEC;  // Allow IPv4 or IPv6
@@ -165,7 +204,7 @@ Socket Socket::as_client(const std::string& hostname, int port)
             break;
         }
 
-        close(sfd);
+        sockClose(sfd);
     }
 
     freeaddrinfo(result);
@@ -182,7 +221,7 @@ Socket Socket::as_client(const std::string& hostname, int port)
 Socket Socket::as_server(const ListeningSocket& ls)
 {
     Socket ret;
-    sockaddr_in cli_addr;
+    sockaddr_storage cli_addr; // Large enough for IPv6
     socklen_t clilen = sizeof(cli_addr);
     ret.mFD = accept(ls.mFD, reinterpret_cast<sockaddr*>(&cli_addr), &clilen);
     if (ret.mFD < 0) {
@@ -212,7 +251,7 @@ ssize_t Socket::write(const char* buf, ssize_t count)
 {
     ssize_t n = 0;
     while (n < count) {
-        const ssize_t ret = ::write(mFD, buf + n, count - n);
+        const ssize_t ret = sockWrite(mFD, buf + n, count - n);
         if (ret < 0) {
             if (errno == EINTR) {
                 // Signal interruption; try again.
@@ -245,7 +284,7 @@ ssize_t Socket::read(char* buf, ssize_t count)
 {
     ssize_t rc = 0;
     for ( ; ; ) {
-        const ssize_t ret = ::read(mFD, buf + rc, count - rc);
+        const ssize_t ret = sockRead(mFD, buf + rc, count - rc);
         if (ret >= 0) {
             return ret;
         } else {

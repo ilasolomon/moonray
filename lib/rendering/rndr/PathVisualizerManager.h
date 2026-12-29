@@ -14,13 +14,13 @@
 
 namespace scene_rdl2 { 
     namespace grid_util { class PathVisSimGlobalInfo; } 
-    namespace math { class Color; }
+    namespace math { struct Color; }
     namespace rdl2 { class SceneVariables; }
 }
 
 namespace moonray {
 
-namespace pbr { class Scene; class PathVisualizer; struct PathVisualizerParams; }
+namespace pbr { class Scene; class PathVisualizer; class PathVisualizerParams; }
 
 namespace rndr {
 

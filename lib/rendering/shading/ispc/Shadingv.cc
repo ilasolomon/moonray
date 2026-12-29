@@ -6,6 +6,7 @@
 #include "Shadingv.h"
 
 #include <moonray/rendering/shading/ispc/BsdfLabels.h>
+#include <moonray/rendering/shading/ispc/bsdf/Bsdfv_ispc_stubs.h>
 
 #include <moonray/rendering/shading/bsdf/Bsdfv.h>
 #include <moonray/rendering/shading/BsdfBuilder.h>
@@ -146,10 +147,11 @@ moonray::shading::shadev(const rdl2::Material *material,
                 }
             }
             for (int j = 0; j < numStatev; ++j) {
-                Bsdfv_setPostScatterExtraAovs(((moonray::shading::Bsdfv *) bsdfv) + j,
-                                              extraAovs.size(),
-                                              labelIds,
-                                              colorv + j * extraAovs.size());
+                // Not the wrapper of the same name in rendering_shading, which depends on this library
+                ispc::Bsdfv_setPostScatterExtraAovs(((moonray::shading::Bsdfv *) bsdfv) + j,
+                                                    extraAovs.size(),
+                                                    labelIds,
+                                                    colorv + j * extraAovs.size());
             }
         }
     }

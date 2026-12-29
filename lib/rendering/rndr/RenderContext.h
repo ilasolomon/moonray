@@ -37,7 +37,7 @@ namespace moonray {
 struct ObjectData;
 
 // Forward declarations.
-namespace geom { class MotionBlurParams; class BakedMesh; class BakedCurves;
+namespace geom { class MotionBlurParams; struct BakedMesh; struct BakedCurves;
 namespace internal { class Statistics; } }
 namespace mcrt_common { class ThreadLocalState; }
 namespace pbr { class CryptomatteBuffer; class DeepBuffer;
@@ -56,11 +56,11 @@ struct FrameState;
 struct RealtimeFrameStats;
 class RenderDriver;
 class RenderOutputDriver;
-struct RenderPrepTimingStats;
+class RenderPrepTimingStats;
 class RenderProgressEstimation;
 class RenderStats;
 class ResumeHistoryMetaData;
-struct PathVisualizerManager;
+class PathVisualizerManager;
 
 /// This must be called at program startup before we create any RenderContexts.
 /// It creates a single global render driver which is shared between all future

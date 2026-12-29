@@ -15,7 +15,7 @@
 #include <type_traits>
 
 #if defined(_MSC_FULL_VER)
-#include <windows.h>
+#include <intrin.h>
 #elif defined (__ICC)
 #include <immintrin.h>
 #endif
@@ -43,7 +43,7 @@
 inline void do_pause()
 {
 #if defined(_MSC_FULL_VER)
-    YieldProcessor();
+    _mm_pause();
 #elif defined (__ICC)
     _mm_pause();
 #elif defined(__clang__)

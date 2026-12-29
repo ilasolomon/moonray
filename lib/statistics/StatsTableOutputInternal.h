@@ -36,7 +36,7 @@ std::ostream& writeEqualityCSVTableContents(std::ostream& outs,
 template <std::size_t N>
 HeaderRowContainer<N> splitHeaders(const StringList<N>& basicHeaders)
 {
-    const std::size_t maxHeaderLength = 16;
+    static constexpr std::size_t maxHeaderLength = 16;
     HeaderRowContainer<N> headers;
 
     if (std::any_of(basicHeaders.cbegin(), basicHeaders.cend(),

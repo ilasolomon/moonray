@@ -6,6 +6,8 @@
 
 #include "attributes.cc"
 
+#include <array>
+
 using namespace scene_rdl2;
 using namespace scene_rdl2::math;
 

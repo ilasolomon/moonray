@@ -33,7 +33,7 @@ namespace shading {
 
 namespace pbr {
 
-class PathVertex;
+struct PathVertex;
 
 //----------------------------------------------------------------------------
 // See "Importance Sampling of Many Lights with Adaptive Tree

@@ -52,6 +52,8 @@ target_link_libraries(${component}
         ${OPENEXRUTIL}
 )
 
+target_compile_definitions(${component} PRIVATE DWA_OPENDCX_EXPORTS) # See DcxAPI.h
+
 # If at Dreamworks add a SConscript stub file so others can use this library.
 SConscript_Stub(${component})
 

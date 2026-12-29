@@ -15,10 +15,15 @@
 #include <scene_rdl2/render/util/TimeUtil.h>
 
 #include <cstdlib>              // getenv, EXIT_SUCCESS
+#include <filesystem>           // rename
 #include <iomanip>              // std::put_time
 #ifndef __APPLE__
 #include <malloc.h>             // malloc_trim
+#ifdef _WIN32
+#include <moonray/common/mcrt_util/ProcessStats.h>
+#else
 #include <sys/sysinfo.h>        // sysinfo
+#endif
 #endif
 #include <sys/types.h>          // getpid
 #include <unistd.h>             // getpid, gethostname
@@ -286,6 +291,9 @@ size_t
 ImageWriteDriver::getProcMemUsage()
 // Return current process memory size (rss size and not include vsize) for debug
 {
+#ifdef _WIN32
+    return static_cast<size_t>(util::ProcessStats().getProcessMemory());
+#else
     std::ifstream stat_stream("/proc/self/stat", std::ios_base::in);
 
     std::string pid, comm, state, ppid, pgrp, session, tty_nr;
@@ -306,6 +314,7 @@ ImageWriteDriver::getProcMemUsage()
 
     // return vsize + rssByteSize;
     return rssByteSize;         // Only return rss size
+#endif
 }
 
 std::string
@@ -497,7 +506,9 @@ ImageWriteDriver::updateTmpDirControlFile()
     tmpFile << timeStampStr;
     tmpFile.close();
 
-    if (std::rename(mTmpDirControlFileNameTmp.c_str(), mTmpDirControlFileName.c_str()) != 0) return false;
+    std::error_code renameError; // Unlike std::rename(), this replaces an existing file on every platform
+    std::filesystem::rename(mTmpDirControlFileNameTmp, mTmpDirControlFileName, renameError);
+    if (renameError) return false;
 
     {
         std::ostringstream ostr;

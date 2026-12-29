@@ -121,6 +121,8 @@
 
 #if CACHE_LINE_SIZE == 128
 #define RAY_STATE_MEMBERS_PAD   76
+#elif defined(MSVC_LAYOUT)
+#define RAY_STATE_MEMBERS_PAD   12
 #else
 #define RAY_STATE_MEMBERS_PAD   28
 #endif

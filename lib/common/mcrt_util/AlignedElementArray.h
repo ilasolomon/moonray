@@ -529,6 +529,13 @@ public:
 private:
     [[gnu::alloc_size(1)]] [[gnu::malloc]] static void* doAllocate(std::size_t bytes)
     {
+#ifdef _WIN32
+        void* const mem = _aligned_malloc(bytes, kAlignment);
+        if (!mem) {
+            throw std::bad_alloc{};
+        }
+        return mem;
+#else
         void* mem;
         if (int error = posix_memalign(std::addressof(mem), kAlignment, bytes)) {
             if (error == EINVAL) {
@@ -538,11 +545,16 @@ private:
             }
         }
         return mem;
+#endif
     };
 
     static void doFree(void* ptr) noexcept
     {
+#ifdef _WIN32
+        _aligned_free(ptr);
+#else
         free(ptr);
+#endif
     }
 
     static T* checkAlignment(T* p) noexcept

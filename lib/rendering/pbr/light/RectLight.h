@@ -24,7 +24,7 @@ namespace rdl2 {
 namespace moonray {
 namespace pbr {
 
-class PathVertex;
+struct PathVertex;
 
 //----------------------------------------------------------------------------
 

@@ -1,10 +1,10 @@
 // Copyright 2023-2025 DreamWorks Animation LLC
 // SPDX-License-Identifier: Apache-2.0
 
-#include "ExrUtils.h"
-#include "ImageWriteDriver.h"
-#include "RenderOutputDriverImpl.h"
-#include "RenderOutputWriter.h"
+#include <moonray/rendering/rndr/ExrUtils.h>
+#include <moonray/rendering/rndr/ImageWriteDriver.h>
+#include <moonray/rendering/rndr/RenderOutputDriverImpl.h>
+#include <moonray/rendering/rndr/RenderOutputWriter.h>
 
 #include <moonray/rendering/mcrt_common/Clock.h>
 #include <moonray/rendering/pbr/core/Cryptomatte.h>

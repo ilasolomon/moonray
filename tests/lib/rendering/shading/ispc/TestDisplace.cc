@@ -4,6 +4,7 @@
 /// @file TestDisplace.cc
 
 #include "TestDisplace.h"
+#include "../../../DsoPathList.h"
 
 #include <scene_rdl2/render/util/Alloc.h>
 
@@ -27,7 +28,7 @@ TestDisplace::displace()
     // setup a simple rdl scene consisting of a displacment object with
     // a map binding.
     rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map:dso/displacement");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map:dso/displacement"));
     rdl2::Map *map =
         ctx.createSceneObject("TestMap", "/map")->asA<rdl2::Map>();
     {

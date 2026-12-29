@@ -28,7 +28,7 @@ namespace moonray {
 
 namespace pbr {
 
-class PathVertex;
+struct PathVertex;
 
 //----------------------------------------------------------------------------
 

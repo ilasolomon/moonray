@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "test_rt.h"
+#include "../../DsoPathList.h"
 #include <moonray/rendering/rt/EmbreeAccelerator.h>
 #include <moonray/rendering/rt/GeomContext.h>
 #include <moonray/rendering/geom/PrimitiveGroup.h>
@@ -47,7 +48,7 @@ void TestRenderingRT::testIntersectPolygon()
     // generate primitives for intersection test
     scene_rdl2::rdl2::SceneContext ctx;
     ctx.setDsoPath(ctx.getDsoPath() +
-        ":dso/geometry/TestRtGeometry:dso/material/TestRtMaterial");
+        dsoPathList(":dso/geometry/TestRtGeometry:dso/material/TestRtMaterial"));
     scene_rdl2::rdl2::Geometry* geom =
         ctx.createSceneObject("TestRtGeometry", "geom")->asA<scene_rdl2::rdl2::Geometry>();
     scene_rdl2::rdl2::Layer* layer =
@@ -210,7 +211,7 @@ void TestRenderingRT::testIntersectInstances()
     // generate primitives for intersection test
     scene_rdl2::rdl2::SceneContext ctx;
     ctx.setDsoPath(ctx.getDsoPath() +
-        ":dso/geometry/TestRtGeometry:dso/material/TestRtMaterial");
+        dsoPathList(":dso/geometry/TestRtGeometry:dso/material/TestRtMaterial"));
     scene_rdl2::rdl2::Geometry *geom =
         ctx.createSceneObject("TestRtGeometry", "geom")->asA<scene_rdl2::rdl2::Geometry>();
     scene_rdl2::rdl2::Layer* layer =
@@ -343,7 +344,7 @@ void TestRenderingRT::testIntersectNestedInstances()
     // generate primitives for intersection test
     scene_rdl2::rdl2::SceneContext ctx;
     ctx.setDsoPath(ctx.getDsoPath() +
-        ":dso/geometry/TestRtGeometry:dso/material/TestRtMaterial");
+        dsoPathList(":dso/geometry/TestRtGeometry:dso/material/TestRtMaterial"));
     scene_rdl2::rdl2::Geometry* geom =
         ctx.createSceneObject("TestRtGeometry", "geom")->asA<scene_rdl2::rdl2::Geometry>();
     scene_rdl2::rdl2::Layer* layer =

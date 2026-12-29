@@ -467,11 +467,11 @@ private:
 
     typedef std::array<float, kSIMDSize> SIMDFloatArray;
 
-    __attribute__((aligned(static_cast<int>(kSIMDAlignment)))) SIMDFloatArray mPixelX;
-    __attribute__((aligned(static_cast<int>(kSIMDAlignment)))) SIMDFloatArray mPixelY;
-    __attribute__((aligned(static_cast<int>(kSIMDAlignment)))) SIMDFloatArray mLensU;
-    __attribute__((aligned(static_cast<int>(kSIMDAlignment)))) SIMDFloatArray mLensV;
-    __attribute__((aligned(static_cast<int>(kSIMDAlignment)))) SIMDFloatArray mTime;
+    alignas(kSIMDAlignment) SIMDFloatArray mPixelX;
+    alignas(kSIMDAlignment) SIMDFloatArray mPixelY;
+    alignas(kSIMDAlignment) SIMDFloatArray mLensU;
+    alignas(kSIMDAlignment) SIMDFloatArray mLensV;
+    alignas(kSIMDAlignment) SIMDFloatArray mTime;
 
 #ifndef __clang__
     static_assert(__alignof(mPixelX) == kSIMDAlignment, "SIMD alignment.");

@@ -3,8 +3,8 @@
 
 //
 //
-#include "RayHandlerUtils.h"
-#include "RayHandlers.h"
+#include <moonray/rendering/pbr/handlers/RayHandlerUtils.h>
+#include <moonray/rendering/pbr/handlers/RayHandlers.h>
 
 #include <moonray/rendering/pbr/core/Aov.h>
 

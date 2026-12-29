@@ -28,7 +28,7 @@ namespace ispc {
 namespace moonray {
 namespace pbr {
 
-class PathVertex;
+struct PathVertex;
 
 // Infinity, but not quite so we can distinguish from no light hit
 static const float sInfiniteLightDistance = scene_rdl2::math::sMaxValue - 1e32f;

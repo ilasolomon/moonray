@@ -51,12 +51,12 @@ class Scene;
 class Light;
 typedef std::vector<Light *> LightPtrList;
 class LightFilterList;
-class PathVertex;
+struct PathVertex;
 typedef std::vector<LightFilterList *> LightFilterLists;
 typedef std::vector<std::unique_ptr<LightFilterList>> LightFilterListsUniquePtrs;
 
 class LightSet;
-class Rdl2LightSetList;
+struct Rdl2LightSetList;
 
 enum VisibleInCamera
 {

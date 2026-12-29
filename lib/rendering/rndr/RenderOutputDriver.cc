@@ -3,12 +3,12 @@
 
 /// @file RenderOutputDriver.cc
 
-#include "Film.h"
-#include "FrameState.h"
-#include "ImageWriteDriver.h"
-#include "RenderContext.h"
-#include "RenderOutputDriverImpl.h"
-#include "Util.h"
+#include <moonray/rendering/rndr/Film.h>
+#include <moonray/rendering/rndr/FrameState.h>
+#include <moonray/rendering/rndr/ImageWriteDriver.h>
+#include <moonray/rendering/rndr/RenderContext.h>
+#include <moonray/rendering/rndr/RenderOutputDriverImpl.h>
+#include <moonray/rendering/rndr/Util.h>
 
 #include <moonray/common/mcrt_macros/moonray_static_check.h>
 #include <moonray/rendering/mcrt_common/Clock.h>

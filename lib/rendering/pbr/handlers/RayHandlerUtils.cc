@@ -1,7 +1,7 @@
 // Copyright 2023-2024 DreamWorks Animation LLC
 // SPDX-License-Identifier: Apache-2.0
 
-#include "RayHandlerUtils.h"
+#include <moonray/rendering/pbr/handlers/RayHandlerUtils.h>
 
 #include <moonray/rendering/mcrt_common/ThreadLocalState.h>
 #include <moonray/rendering/pbr/core/Aov.h>

@@ -29,7 +29,7 @@ namespace moonray {
 namespace pbr {
 
 class LightAccelerator;
-class PathVertex;
+struct PathVertex;
 
 //----------------------------------------------------------------------------
 

@@ -1,9 +1,9 @@
 // Copyright 2023-2024 DreamWorks Animation LLC
 // SPDX-License-Identifier: Apache-2.0
-#include "PbrTLState.h"
-#include "RayState.h"
-#include "XPUOcclusionRayQueue.h"
-#include "XPURayQueue.h"
+#include <moonray/rendering/pbr/core/PbrTLState.h>
+#include <moonray/rendering/pbr/core/RayState.h>
+#include <moonray/rendering/pbr/core/XPUOcclusionRayQueue.h>
+#include <moonray/rendering/pbr/core/XPURayQueue.h>
 #include <moonray/rendering/mcrt_common/AffinityManager.h>
 #include <moonray/rendering/pbr/handlers/RayHandlers.h>
 #include <moonray/rendering/shading/Types.h>

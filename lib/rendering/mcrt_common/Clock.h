@@ -5,6 +5,7 @@
 #pragma once
 
 #include <time.h>
+#include <unistd.h>
 
 namespace moonray {
 namespace mcrt_common {

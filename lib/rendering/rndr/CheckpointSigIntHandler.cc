@@ -21,6 +21,18 @@ checkpointSigActionFunction(int /*sig*/, siginfo_t *info, void */*ctx*/)
     ImageWriteDriver::get()->interruptBySignal(*info);
 }
 
+#ifdef _WIN32
+// Windows calls this from another thread, and restores the default action first.
+static
+void
+checkpointSignalFunction(int sig)
+{
+    siginfo_t info = {};
+    info.si_signo = sig;
+    checkpointSigActionFunction(sig, &info, nullptr);
+}
+#endif
+
 #ifdef TEST_SCENE_CONTEXT_DUMP
 static
 void
@@ -55,6 +67,9 @@ CheckpointSigIntHandler::enable()
 // setup handler for SIGINT
 //
 {
+#ifdef _WIN32
+    if (signal(SIGINT, checkpointSignalFunction) == SIG_ERR) {
+#else
     struct sigaction newSigIntAction;
     std::memset(&newSigIntAction, 0, sizeof(newSigIntAction));
 
@@ -67,6 +82,7 @@ CheckpointSigIntHandler::enable()
     newSigIntAction.sa_flags = SA_SIGINFO | SA_RESTART;
 
     if (sigaction(SIGINT, &newSigIntAction, NULL) < 0) {
+#endif
         scene_rdl2::logging::Logger::fatal("setup new SIGINT handler for checkpoint-dump failed.");
         exit(EXIT_FAILURE);
     }
@@ -108,6 +124,9 @@ CheckpointSigIntHandler::disable()
     }
     if (!msg.empty()) scene_rdl2::logging::Logger::info(msg + '\n');    
 
+#ifdef _WIN32
+    if (signal(SIGINT, SIG_DFL) == SIG_ERR) {
+#else
     struct sigaction newSigIntAction;
     std::memset(&newSigIntAction, 0, sizeof(newSigIntAction));
 
@@ -115,6 +134,7 @@ CheckpointSigIntHandler::disable()
     newSigIntAction.sa_flags = SA_SIGINFO;
     
     if (sigaction(SIGINT, &newSigIntAction, NULL) < 0) {
+#endif
         scene_rdl2::logging::Logger::fatal("fall back to default SIGINT handler failed.");
         exit(EXIT_FAILURE);
     }

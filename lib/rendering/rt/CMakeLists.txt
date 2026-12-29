@@ -160,6 +160,8 @@ if (MOONRAY_USE_METAL)
     )
 endif()
 
+omr_windows_imports(${component} rendering_pbr_imports)
+
 # If at Dreamworks add a SConscript stub file so others can use this library.
 SConscript_Stub(${component})
 

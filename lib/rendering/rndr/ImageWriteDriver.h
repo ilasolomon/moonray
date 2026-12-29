@@ -11,6 +11,9 @@
 #include <memory>
 #include <mutex>
 #include <signal.h>
+#ifdef _WIN32
+#include <siginfo.h>
+#endif
 #include <thread>
 #include <time.h>
 

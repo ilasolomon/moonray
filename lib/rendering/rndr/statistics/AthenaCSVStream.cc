@@ -26,6 +26,11 @@
 # endif
 #endif
 
+#ifdef _WIN32
+#define SHUT_RDWR SD_BOTH
+#define SOCK_NONBLOCK 0 // Sending a small UDP message doesn't block
+#endif
+
 #ifndef SOCK_NONBLOCK
 #include <fcntl.h>
 #define SOCK_NONBLOCK O_NONBLOCK
@@ -72,7 +77,9 @@ AthenaCSVStreamBuf::open(bool debug)
     }
 
     const auto serviceEntry = ::getservbyname("syslog", "udp");
+#ifndef _WIN32
     ::endservent();
+#endif
 
     if (serviceEntry == nullptr) {
         std::cerr << "Failed to lookup syslog from services database" << std::endl;
@@ -140,9 +147,7 @@ AthenaCSVStreamBuf::appendTimestamp()
     char timestampString[digits + 1] = { 0 };
 
     const auto ms = msSinceEpoch();
-    static_assert(sizeof(MSType) == sizeof(long),
-                    "We're using the long conversion for sprintf");
-    std::snprintf(timestampString, digits + 1, "%ld", ms);
+    std::snprintf(timestampString, digits + 1, "%lld", static_cast<long long>(ms));
     appendBuffer(timestampString, std::strlen(timestampString));
 }
 
@@ -155,7 +160,11 @@ AthenaCSVStreamBuf::flushBuffer()
     char timestamp[256];
     time_t now = time(0);
     struct tm tmnow;
+#ifdef _WIN32
+    localtime_s(&tmnow, &now);
+#else
     localtime_r(&now, &tmnow);
+#endif
     // Note timestamp must be in this old format, ISO standard format isn't accepted
     //rfc5424: strftime(timestamp, 256, "%FT%T%z", &tmnow);
     strftime(timestamp, 256, "%b %e %H:%M:%S", &tmnow);

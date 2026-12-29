@@ -1,0 +1,4 @@
+; The function of rendering_rndr that rendering_pbr, which it depends on, calls. See omr_windows_imports().
+LIBRARY rendering_rndr.dll
+EXPORTS
+    isRenderCanceled

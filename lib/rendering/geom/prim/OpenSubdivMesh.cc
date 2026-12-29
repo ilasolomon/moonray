@@ -1769,6 +1769,13 @@ evalLimitSurface(const OpenSubdiv::Far::PatchTable* patchTable,
     OpenSubdiv::Far::PatchMap patchMap(*patchTable);
     tbb::blocked_range<size_t> range = tbb::blocked_range<size_t>(0, tessellatedVertexCount);
     tbb::parallel_for(range, [&](const tbb::blocked_range<size_t> &r) {
+        // One element per motion sample
+        std::vector<Vec3fa> pos(motionSampleCount);
+        std::vector<Vec3fa> dpdu(motionSampleCount);
+        std::vector<Vec3fa> dpdv(motionSampleCount);
+        std::vector<Vec3fa> dpduu(motionSampleCount);
+        std::vector<Vec3fa> dpduv(motionSampleCount);
+        std::vector<Vec3fa> dpdvv(motionSampleCount);
         for (size_t i = r.begin(); i < r.end(); ++i) {
             int fid = limitSurfaceSamples[i].mFaceId;
             if (fid == -1) {
@@ -1794,12 +1801,6 @@ evalLimitSurface(const OpenSubdiv::Far::PatchTable* patchTable,
                                       duuWeights,
                                       duvWeights,
                                       dvvWeights);
-            Vec3fa pos[motionSampleCount];
-            Vec3fa dpdu[motionSampleCount];
-            Vec3fa dpdv[motionSampleCount];
-            Vec3fa dpduu[motionSampleCount];
-            Vec3fa dpduv[motionSampleCount];
-            Vec3fa dpdvv[motionSampleCount];
             for (size_t t = 0; t < motionSampleCount; ++t) {
                 pos[t] = Vec3fa(0.0f);
                 dpdu[t] = Vec3fa(0.0f);
@@ -1939,14 +1940,13 @@ evalLimitSurface(const OpenSubdiv::Far::PatchTable* patchTable,
                 }
 
                 surfaceSt(i) = st;
-                Vec3f dpds[motionSampleCount];
-                Vec3f dpdt[motionSampleCount];
                 for (size_t t = 0; t < motionSampleCount; ++t) {
+                    Vec3f dpds, dpdt;
                     computePartialsWithRespect2Texture(dpdu[t], dpdv[t],
                                                        dstdu, dstdv,
-                                                       dpds[t], dpdt[t]);
-                    surfaceDpds(i, t) = dpds[t];
-                    surfaceDpdt(i, t) = dpdt[t];
+                                                       dpds, dpdt);
+                    surfaceDpds(i, t) = dpds;
+                    surfaceDpdt(i, t) = dpdt;
                 }
                 displacementFootprints[i].mDst[0] = 0.5f * dstdu * uvDelta[0];
                 displacementFootprints[i].mDst[1] = 0.5f * dstdv * uvDelta[1];

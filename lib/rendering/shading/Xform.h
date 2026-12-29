@@ -11,6 +11,8 @@
 #include <scene_rdl2/render/util/AlignedAllocator.h>
 #include <scene_rdl2/scene/rdl2/rdl2.h>
 
+#include <array>
+
 #include <vector>
 
 namespace moonray {

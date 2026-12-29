@@ -179,7 +179,7 @@ isValidPdf(float pdf)
 #ifdef __APPLE__
     return (scene_rdl2::math::finite(pdf)  &&  pdf > 0.0f);
 #else
-    return (finite(pdf)  &&  pdf > 0.0f);
+    return (std::isfinite(pdf)  &&  pdf > 0.0f);
 #endif
 }
 

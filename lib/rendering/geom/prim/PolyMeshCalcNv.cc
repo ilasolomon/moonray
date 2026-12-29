@@ -6,7 +6,7 @@
 /// $Id$
 ///
 
-#include "PolyMeshCalcNv.h"
+#include <moonray/rendering/geom/prim/PolyMeshCalcNv.h>
 
 #include <moonray/rendering/geom/prim/QuadMesh.h>
 #include <moonray/rendering/geom/prim/TriMesh.h>

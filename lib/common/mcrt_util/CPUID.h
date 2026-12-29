@@ -5,6 +5,8 @@
 
 #if !defined(__APPLE__)
 
+#include <moonray/common/mcrt_macros/moonray_export.h>
+
 #include <array>
 #include <atomic>
 #include <cstddef>
@@ -12,11 +14,7 @@
 #include <mutex>
 #include <type_traits>
 
-#if defined(__WIN32__)
-#include <intrin.h>
-#else
 #include <cpuid.h>
-#endif
 
 #pragma warning push
 #pragma warning(disable:1711) // Assignment to static variable
@@ -175,11 +173,17 @@ private:
         return r;
     }
 
+#if defined(_MSC_VER)
+    struct alignas(16) UInt128 { std::uint64_t low, high; };
+#else
+    using UInt128 = __uint128_t;
+#endif
+
     template<std::size_t size>
     static bool check_atomic()
     {
         constexpr std::size_t index = log2(size) - 3ULL;// We start at 8 == 2^3
-        using Tuple = std::tuple<std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t, __uint128_t>;
+        using Tuple = std::tuple<std::uint8_t, std::uint16_t, std::uint32_t, std::uint64_t, UInt128>;
         using Type = std::tuple_element_t<index, Tuple>;
         return std::atomic<Type>{}.is_lock_free();
     }
@@ -283,9 +287,9 @@ private:
         bool a128 : 1;
     };
 
-    static std::string s_vendor;
-    static AtomicSize s_atomic_sizes;
-    static cpuid_detail::CPUFeatures s_features;
+    MOONRAY_MCRT_UTIL_API static std::string s_vendor;
+    MOONRAY_MCRT_UTIL_API static AtomicSize s_atomic_sizes;
+    MOONRAY_MCRT_UTIL_API static cpuid_detail::CPUFeatures s_features;
 };
 
 } // namespace util

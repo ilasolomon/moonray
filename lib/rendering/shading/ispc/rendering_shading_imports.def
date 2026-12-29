@@ -1,0 +1,6 @@
+; The functions of rendering_shading that the ISPC libraries it depends on call. See omr_windows_imports().
+LIBRARY rendering_shading.dll
+EXPORTS
+    CPP_logEvent
+    CPP_oiioTexture
+    CPP_oiioUdimTexture

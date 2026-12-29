@@ -26,9 +26,7 @@ using namespace scene_rdl2::math;
 namespace {
 
 // cdf for normalized diffusion, eq(11) in [1]
-finline float diffusionCDF(float r, float d) __attribute__((__unused__));
-
-finline float diffusionCDF(float r, float d)
+[[maybe_unused]] finline float diffusionCDF(float r, float d)
 {
     float x = -r/(d*3.f);
     float e1 = expf(x);

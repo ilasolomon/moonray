@@ -95,7 +95,7 @@ public:
     static const char sRecordSeparator = CountingStreamBuf::sRecordSeparator;
 
     CountingStream() :
-        std::ostream(),
+        std::ostream(nullptr),
         mBuf()
     {
         this->init(&mBuf);

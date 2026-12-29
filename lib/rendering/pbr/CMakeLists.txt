@@ -84,7 +84,7 @@ function(make_ispc_target target sources stubsDestination)
 
     set_target_properties(${target} PROPERTIES
         ISPC_HEADER_SUFFIX _ispc_stubs.h
-        ISPC_HEADER_DIRECTORY /${relBinDir}/${stubsDestination}
+        ISPC_HEADER_DIRECTORY ${GLOBAL_ISPC_HEADER_ROOT}${relBinDir}/${stubsDestination}
         ISPC_INSTRUCTION_SETS ${GLOBAL_ISPC_INSTRUCTION_SETS}
 	LINKER_LANGUAGE CXX
     )
@@ -180,6 +180,10 @@ function(symbolsFromBinFilename binFile resultStart resultEnd)
         get_filename_component(base ${binFile} NAME_WLE)
         string(CONCAT start "_binary_" ${base} )
         string(CONCAT end "_binary_" ${base} "_len")
+    elseif(IsWindowsPlatform)
+        get_filename_component(base ${binFile} NAME_WLE)
+        string(CONCAT start "_binary_" ${base} "_start")
+        string(CONCAT end "_binary_" ${base} "_end")
     else()
         string(REGEX REPLACE "[\/\.\-]" "_" base ${binFile})
         string(CONCAT start "_binary_" ${base} "_start")
@@ -274,6 +278,14 @@ foreach(binFile ${binFiles})
             OUTPUT  ${objFile}
             DEPENDS ${binFile}
             COMMAND xxd -i -n _binary_${baseName} "${binFile}" "${srcFile}" && cc -c "${srcFile}" -o "${objFile}")
+    elseif(IsWindowsPlatform)
+        find_package(Python REQUIRED COMPONENTS Interpreter)
+        set(objFile ${CMAKE_CURRENT_BINARY_DIR}/sampler/${baseName}.obj)
+        add_custom_command(
+            OUTPUT  ${objFile}
+            DEPENDS ${binFile} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/bin2coff.py
+            COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/bin2coff.py
+                            "${binFile}" "${objFile}" _binary_${baseName})
     else()
         add_custom_command(
             OUTPUT  ${objFile}
@@ -446,6 +458,8 @@ add_dependencies(${component}
 if(IsDarwinPlatform)
     set_target_properties(${component} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
 endif()
+
+omr_windows_imports(${component} rendering_rndr_imports)
 
 # If at Dreamworks add a SConscript stub file so others can use this library.
 SConscript_Stub(${component})

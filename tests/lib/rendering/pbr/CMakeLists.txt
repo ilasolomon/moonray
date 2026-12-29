@@ -25,7 +25,7 @@ target_sources(${objLib}
 file(RELATIVE_PATH relBinDir ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR})
 set_target_properties(${objLib} PROPERTIES
     ISPC_HEADER_SUFFIX _ispc_stubs.h
-    ISPC_HEADER_DIRECTORY /${relBinDir}
+    ISPC_HEADER_DIRECTORY ${GLOBAL_ISPC_HEADER_ROOT}${relBinDir}
     ISPC_INSTRUCTION_SETS ${GLOBAL_ISPC_INSTRUCTION_SETS}
     LINKER_LANGUAGE CXX
 )
@@ -50,6 +50,15 @@ endif()
 # ----------------------------------------
 
 add_executable(${target})
+
+if(IsWindowsPlatform)
+    # The tables which the ISPC code of the tests uses. ISPC can't import data from a DLL.
+    target_sources(${target}
+        PRIVATE
+            ${PROJECT_SOURCE_DIR}/lib/rendering/pbr/sampler/Moebius.cc
+            ${PROJECT_SOURCE_DIR}/lib/rendering/pbr/sampler/PixelScramble.cc
+    )
+endif()
 
 get_target_property(ISPC_TARGET_OBJECTS ${objLib} TARGET_OBJECTS)
 target_sources(${target}
@@ -134,7 +143,12 @@ set(pathList "")
 foreach(dsoTarget ${dsoTargets})
     list(APPEND pathList $<TARGET_FILE_DIR:${dsoTarget}>)
 endforeach()
-list(JOIN pathList ":" rdl2DsoPath)
+if(IsWindowsPlatform)
+    # The build puts all of them in one folder, and Windows paths have colons in them
+    set(rdl2DsoPath ${PROJECT_BINARY_DIR}/rdl2dso)
+else()
+    list(JOIN pathList ":" rdl2DsoPath)
+endif()
 
 # The final path is passed via compiler definition to the sources
 target_compile_definitions(${target}

@@ -45,6 +45,10 @@
 #include <malloc.h>    // malloc_trim
 #endif
 
+#ifdef _WIN32
+#define strtok_r strtok_s
+#endif
+
 namespace moonray {
 namespace rt {
 

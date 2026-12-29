@@ -97,6 +97,19 @@ using representation_t = long double;
 using clock_t          = std::chrono::steady_clock;
 using time_point_t     = std::chrono::time_point<clock_t>;
 using duration_t       = std::chrono::duration<representation_t>;
+
+inline void sleep_for(duration_t duration)
+{
+#if defined(_WIN32)
+    // Windows rounds sleeps up to at least a millisecond, and ours are far shorter.
+    const time_point_t start = clock_t::now();
+    while (clock_t::now() - start < duration) {
+        std::this_thread::yield();
+    }
+#else
+    std::this_thread::sleep_for(duration);
+#endif
+}
 } // namespace timing
 
 template <typename Container>
@@ -223,7 +236,7 @@ struct TestDataNoExceptions
     , m_payload(v)
     {
         ++s_constructed;
-        std::this_thread::sleep_for(construction_time);
+        timing::sleep_for(construction_time);
     }
 
     explicit TestDataNoExceptions(int v) noexcept
@@ -248,7 +261,7 @@ struct TestDataNoExceptions
     , m_payload(other.m_payload)
     {
         ++s_constructed;
-        std::this_thread::sleep_for(m_copy_time);
+        timing::sleep_for(m_copy_time);
     }
 
     ~TestDataNoExceptions() noexcept { --s_constructed; }
@@ -267,7 +280,7 @@ struct TestDataNoExceptions
         m_start     = other.m_start;
         m_copy_time = other.m_copy_time;
         m_payload   = other.m_payload;
-        std::this_thread::sleep_for(m_copy_time);
+        timing::sleep_for(m_copy_time);
         return *this;
     }
 

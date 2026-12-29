@@ -23,10 +23,10 @@ foreach(input_file ${INPUT_FILES})
 endforeach()
 
 if(CMAKE_HOST_WIN32)
-    # On Windows, use type command
-    string(REPLACE ";" " " files_list "${INPUT_FILES}")
+    # On Windows, use CMake's own cat command
     execute_process(
-        COMMAND cmd /c "type ${files_list} > ${OUTPUT_FILE}"
+        COMMAND ${CMAKE_COMMAND} -E cat ${INPUT_FILES}
+        OUTPUT_FILE "${OUTPUT_FILE}"
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         RESULT_VARIABLE result
     )

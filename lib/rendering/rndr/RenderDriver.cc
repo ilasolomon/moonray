@@ -6,14 +6,14 @@
 // TODO: Can we remove this header inclusion?  Or at least explain why it's needed?
 #include <scene_rdl2/render/util/AtomicFloat.h> // Needs to be included before any OpenImageIO file
 
-#include "AdaptiveRenderTilesTable.h"
-#include "PathVisualizerManager.h"
-#include "PixelBufferUtils.h"
-#include "RenderContext.h"
-#include "RenderDriver.h"
-#include "RenderOutputDriver.h"
-#include "RenderOutputHelper.h"
-#include "TileScheduler.h"
+#include <moonray/rendering/rndr/AdaptiveRenderTilesTable.h>
+#include <moonray/rendering/rndr/PathVisualizerManager.h>
+#include <moonray/rendering/rndr/PixelBufferUtils.h>
+#include <moonray/rendering/rndr/RenderContext.h>
+#include <moonray/rendering/rndr/RenderDriver.h>
+#include <moonray/rendering/rndr/RenderOutputDriver.h>
+#include <moonray/rendering/rndr/RenderOutputHelper.h>
+#include <moonray/rendering/rndr/TileScheduler.h>
 
 #include <moonray/common/mcrt_macros/moonray_static_check.h>
 #include <moonray/rendering/shading/ShadingTLState.h>

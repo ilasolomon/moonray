@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <iterator>
+#include <numeric>
 #include <random>
 #include <thread>
 #include <vector>
@@ -236,7 +237,9 @@ void TestAtomicFunctions::testAdd()
     for (int i = 0; i < sTestLoopMax; ++i) {
         runTestAdd<int32_t>();
         runTestAdd<int64_t>();
+#ifndef _MSC_VER // which has no 128-bit integers
         runTestAdd<__int128>();
+#endif
         runTestAdd<float>();
         runTestAdd<double>();
     }
@@ -247,7 +250,9 @@ void TestAtomicFunctions::testMin()
     for (int i = 0; i < sTestLoopMax; ++i) {
         runTestMin<int32_t>();
         runTestMin<int64_t>();
+#ifndef _MSC_VER // which has no 128-bit integers
         runTestMin<__int128>();
+#endif
         runTestMin<float>();
         runTestMin<double>();
     }
@@ -258,7 +263,9 @@ void TestAtomicFunctions::testMax()
     for (int i = 0; i < sTestLoopMax; ++i) {
         runTestMax<int32_t>();
         runTestMax<int64_t>();
+#ifndef _MSC_VER // which has no 128-bit integers
         runTestMax<__int128>();
+#endif
         runTestMax<float>();
         runTestMax<double>();
     }

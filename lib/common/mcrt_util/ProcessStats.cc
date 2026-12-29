@@ -10,6 +10,23 @@
 #include <libproc.h>
 #include <mach/mach_time.h>
 #endif 
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+
+namespace {
+
+// GetProcessTimes() counts in units of 100 nanoseconds
+constexpr int64 sTicksPerSecond = 10000000;
+
+int64
+toInt64(const FILETIME& t)
+{
+    return (static_cast<int64>(t.dwHighDateTime) << 32) | t.dwLowDateTime;
+}
+
+} // namespace
+#endif
 
 namespace moonray {
 
@@ -20,6 +37,8 @@ ProcessUtilization::getUserSeconds(const ProcessUtilization &start) const
 {
 #ifdef __APPLE__
     return (this->userTime - start.userTime) / 1E9; // Nano to Sec
+#elif defined(_WIN32)
+    return (this->userTime - start.userTime) / sTicksPerSecond;
 #else
     return (this->userTime - start.userTime) / sysconf(_SC_CLK_TCK);
 #endif 
@@ -30,6 +49,8 @@ ProcessUtilization::getSystemSeconds(const ProcessUtilization &start) const
 {
 #ifdef __APPLE__
     return (this->systemTime - start.systemTime) / 1E9; // Nano to Sec
+#elif defined(_WIN32)
+    return (this->systemTime - start.systemTime) / sTicksPerSecond;
 #else
     return (this->systemTime - start.systemTime) / sysconf(_SC_CLK_TCK);
 #endif 
@@ -37,7 +58,7 @@ ProcessUtilization::getSystemSeconds(const ProcessUtilization &start) const
 
 ProcessStats::ProcessStats()
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(_WIN32)
     // Don't need to try to open /proc
 #else
     mStatmFile.open("/proc/self/statm");
@@ -56,6 +77,13 @@ ProcessStats::getBytesRead() const
 #ifdef __APPLE__
 
     // TODO: figure a way to gets the process bytes read
+
+#elif defined(_WIN32)
+
+    IO_COUNTERS counters;
+    if (GetProcessIoCounters(GetCurrentProcess(), &counters)) {
+        bytesRead = static_cast<int64>(counters.ReadTransferCount);
+    }
 
 #else
     mReadIOMutex.lock();
@@ -95,6 +123,13 @@ ProcessStats::getProcessMemory() const
         currentMemoryUsage = info.pti_resident_size; // Already in bytes
     }
     mMemoryReadMutex.unlock();
+
+#elif defined(_WIN32)
+
+    PROCESS_MEMORY_COUNTERS counters;
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) {
+        currentMemoryUsage = static_cast<int64>(counters.WorkingSetSize);
+    }
 
 #else
 
@@ -150,6 +185,16 @@ ProcessStats::getProcessUtilization() const
         result.systemTime = (info.pti_total_system) * timebase_info.numer / timebase_info.denom; // Nanosecs
     }
     mSystemUtilMutex.unlock();
+
+#elif defined(_WIN32)
+
+    FILETIME creation, exit, kernel, user;
+    if (GetProcessTimes(GetCurrentProcess(), &creation, &exit, &kernel, &user)) {
+        result.userTime = toInt64(user);
+        result.systemTime = toInt64(kernel);
+    } else {
+        result.userTime = result.systemTime = 0;
+    }
 
 #else
 

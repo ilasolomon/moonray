@@ -17,7 +17,7 @@ target_sources(${target}
 target_link_libraries(${target}
     PRIVATE
         Moonray::common_mcrt_util
-        pthread
+        $<$<NOT:$<PLATFORM_ID:Windows>>:pthread>
         SceneRdl2::pdevunit
 )
 

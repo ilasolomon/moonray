@@ -1,7 +1,7 @@
 // Copyright 2023-2024 DreamWorks Animation LLC
 // SPDX-License-Identifier: Apache-2.0
 
-#include "DeepBuffer.h"
+#include <moonray/rendering/pbr/core/DeepBuffer.h>
 
 #include <moonray/rendering/pbr/integrator/VolumeProperties.h>
 #include <scene_rdl2/common/except/exceptions.h>
@@ -17,6 +17,7 @@
 #include <OpenEXR/ImfVecAttribute.h>
 
 #include <fstream>
+#include <vector>
 
 
 namespace moonray {
@@ -147,7 +148,7 @@ DeepBuffer::addSample(pbr::TLState *pbrTls,
     // transform the rgb + aov params into channel data that the regular addSample()
     //  function can accept
 
-    int channels[mNumChannels];
+    int* const channels = static_cast<int*>(alloca(mNumChannels * sizeof(int)));
     for (int i = 0; i < mNumChannels; i++) {
         // we're writing all the channels in this case so the channel list is
         //  just 0..mNumChannels-1
@@ -155,7 +156,7 @@ DeepBuffer::addSample(pbr::TLState *pbrTls,
     }
 
     // copy the beauty and aov data into the channel values array
-    float values[mNumChannels];
+    float* const values = static_cast<float*>(alloca(mNumChannels * sizeof(float)));
     values[0] = rgb[0];
     values[1] = rgb[1];
     values[2] = rgb[2];
@@ -830,7 +831,7 @@ DeepBuffer::VolumePixelBuffer::mergeSegments(const DeepBuffer& deepBuffer,
     // This can also be extended to handle an arbitrary number of samples by simply adding
     // more exp() terms inside the log() and dividing by numPixelSamples instead of by 2.
     {
-        scene_rdl2::math::Color srcSigmaTSums[samplesPerPixel];  // per sample
+        std::vector<scene_rdl2::math::Color> srcSigmaTSums(samplesPerPixel);  // per sample
         for (unsigned i = 0; i < samplesPerPixel; i++) {
             srcSigmaTSums[i] = scene_rdl2::math::Color(0.f);
         }
@@ -1285,7 +1286,7 @@ DeepBuffer::writeHardSurfaceSegmentsNoMask(int idx,
         }
 
         // Copy into an array and compute the Z value from the ray direction and t
-        HardSurfaceSegment *segments[numSegments];
+        std::vector<HardSurfaceSegment*> segments(numSegments);
         hs = const_cast<HardSurfaceSegment*>(mHardSurfaceSegments[layer][idx]);
         numSegments = 0;
         while (hs) {
@@ -1295,7 +1296,7 @@ DeepBuffer::writeHardSurfaceSegmentsNoMask(int idx,
         }
 
         // Sort segments in increasing Z order
-        std::sort(segments, segments + numSegments, sortSegmentByZ);
+        std::sort(segments.begin(), segments.end(), sortSegmentByZ);
 
         // Output the sorted segments.
         // We need to keep track of the total coverage as we output the surfaces in front

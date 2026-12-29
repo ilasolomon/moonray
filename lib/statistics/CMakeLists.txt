@@ -34,6 +34,10 @@ target_include_directories(${component}
         $<INSTALL_INTERFACE:include>
 )
 
+if(IsWindowsPlatform) # For its versions of the POSIX headers
+    target_link_libraries(${component} PUBLIC SceneRdl2::common_platform)
+endif()
+
 # If at Dreamworks add a SConscript stub file so others can use this library.
 SConscript_Stub(${component})
 

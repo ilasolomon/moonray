@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h> // getpid()
+#include <filesystem>
 #include <unistd.h>    // usleep(), getpid()
 
 // Enable debug messages regarding thread boot and write progress file information.
@@ -24,7 +25,7 @@
 //#define TEST_SCENE_CONTEXT_DUMP
 
 // Definition of the filename uses for writing action progress update.
-#define WRITE_PROGRESS_UPDATE_FILE_NAME "/tmp/moonray_write."
+#define WRITE_PROGRESS_UPDATE_FILE_NAME "moonray_write."
 
 namespace moonray {
 namespace rndr {
@@ -275,7 +276,13 @@ void
 ProcKeeper::setupImageWriteProgressFilename()
 {
     std::ostringstream ostr;
-    ostr << WRITE_PROGRESS_UPDATE_FILE_NAME << static_cast<unsigned>(getpid()) << ".log";
+#ifdef _WIN32
+    std::error_code error;
+    const std::string directory = std::filesystem::temp_directory_path(error).generic_string(); // ends with a slash
+#else
+    const std::string directory = "/tmp/";
+#endif
+    ostr << directory << WRITE_PROGRESS_UPDATE_FILE_NAME << static_cast<unsigned>(getpid()) << ".log";
 
     mImageWriteProgressFilename = ostr.str();
 
@@ -293,7 +300,7 @@ ProcKeeper::openWriteProgressFileMain()
         scene_rdl2::logging::Logger::info(ostr.str());
     };
 
-    mImageWriteProgressFd = ::open(mImageWriteProgressFilename.c_str(), O_WRONLY | O_CREAT, S_IREAD);
+    mImageWriteProgressFd = ::open(mImageWriteProgressFilename.c_str(), O_WRONLY | O_CREAT, S_IREAD | S_IWRITE);
     if (mImageWriteProgressFd == -1) {
         return false;
     }

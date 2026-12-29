@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <scene_rdl2/render/util/AtomicFloat.h> // Needs to be included before any OpenImageIO file
-#include "ImageWriteCache.h"
-#include "ProcKeeper.h"
-#include "RenderDriver.h"
-#include "RenderOutputDriver.h"
+#include <moonray/rendering/rndr/ImageWriteCache.h>
+#include <moonray/rendering/rndr/ProcKeeper.h>
+#include <moonray/rendering/rndr/RenderDriver.h>
+#include <moonray/rendering/rndr/RenderOutputDriver.h>
 
 #include <scene_rdl2/common/math/Math.h>
 #include <scene_rdl2/common/rec_time/RecTime.h>
@@ -15,6 +15,7 @@
 #include <fstream>
 
 #include <algorithm>            // clamp
+#include <filesystem>           // rename
 #include <errno.h>              // errno
 #include <fcntl.h>              // open
 #include <string.h>             // strerror
@@ -27,6 +28,10 @@
 #include <sys/stat.h>           // fstat
 #include <sys/types.h>          // fstat
 #include <unistd.h>             // unlink, close, isatty
+
+#ifndef O_BINARY
+#define O_BINARY 0              // Only Windows has text files
+#endif
 
 // for runtime verify of block data size calculation
 //#define RUNTIME_VERIFY_BLOCKDATASIZE
@@ -457,6 +462,12 @@ ImageWriteCacheTmpFileItem::openTmpFileAndUnlink()
 {
     if (mTmpFilename.empty()) return false;
 
+#ifdef _WIN32
+    // Windows can't remove a file which is open, but can do so when we close it, or when the process ends.
+    mTmpFileFd = open(mTmpFilename.c_str(), O_RDONLY | O_BINARY | _O_TEMPORARY, 0);
+    return mTmpFileFd != -1;
+#endif
+
     mTmpFileFd = open(mTmpFilename.c_str(), O_RDONLY, 0);
     if (mTmpFileFd == -1) {
         return false;
@@ -499,7 +510,7 @@ ImageWriteCacheTmpFileItem::copyFile(const std::string &dstName, std::string &er
 
     std::string copyDestName = genCopyDestName(dstName);
 
-    int dstFd = open(copyDestName.c_str(), O_WRONLY | O_CREAT, 0666);
+    int dstFd = open(copyDestName.c_str(), O_WRONLY | O_CREAT | O_BINARY, 0666);
     if (dstFd < 0) {
         errMsg = scene_rdl2::util::buildString("Could not create copy destination file '",
                                    copyDestName.c_str(), "' ", strerror(errno));
@@ -566,9 +577,11 @@ ImageWriteCacheTmpFileItem::renameFile(const std::string &dstName, std::string &
     MNRY_ASSERT(!dstName.empty() && errMsg.empty());
 
     std::string srcName = genCopyDestName(dstName);
-    if (rename(srcName.c_str(), dstName.c_str()) == -1) {
+    std::error_code error; // Unlike std::rename(), this replaces an existing file on every platform
+    std::filesystem::rename(srcName, dstName, error);
+    if (error) {
         errMsg = scene_rdl2::util::buildString("Failed to rename from '", srcName.c_str(), "' to '",
-                                   dstName.c_str(), "' ", strerror(errno));
+                                   dstName.c_str(), "' ", error.message());
         return false;
     }
 

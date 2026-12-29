@@ -11,6 +11,7 @@ add_library(${PROJECT_NAME}::${component} ALIAS ${component})
 
 set_property(TARGET ${component}
     PROPERTY PUBLIC_HEADER
+        moonray_export.h
         moonray_nonvirt_baseclass.h
         moonray_static_check.h
 )

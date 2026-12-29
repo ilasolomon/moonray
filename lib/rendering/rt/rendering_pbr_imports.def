@@ -1,0 +1,6 @@
+; The functions of rendering_pbr that rendering_rt, which it depends on, calls. See omr_windows_imports().
+LIBRARY rendering_pbr.dll
+EXPORTS
+    ??0PerspectiveCamera@pbr@moonray@@QEAA@PEBVCamera@rdl2@scene_rdl2@@@Z
+    ??1ImageDistribution@pbr@moonray@@QEAA@XZ
+    ?update@Camera@pbr@moonray@@QEAAXAEBU?$Mat4@U?$Vec4@N@math@scene_rdl2@@@math@scene_rdl2@@@Z

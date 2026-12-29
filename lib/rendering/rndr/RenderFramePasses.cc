@@ -10,11 +10,11 @@
 #include <scene_rdl2/render/util/AtomicFloat.h> // Needs to be included before any OpenImageIO file
 #include <moonray/rendering/pbr/core/Scene.h>
 
-#include "RenderDriver.h"
-#include "AdaptiveRenderTilesTable.h"
-#include "DisplayFilterDriver.h"
-#include "PixSampleRuntimeVerify.h"
-#include "RenderContext.h"
+#include <moonray/rendering/rndr/RenderDriver.h>
+#include <moonray/rendering/rndr/AdaptiveRenderTilesTable.h>
+#include <moonray/rendering/rndr/DisplayFilterDriver.h>
+#include <moonray/rendering/rndr/PixSampleRuntimeVerify.h>
+#include <moonray/rendering/rndr/RenderContext.h>
 
 #include <moonray/rendering/rndr/adaptive/ActivePixelMask.h>
 
@@ -321,7 +321,7 @@ RenderDriver::renderPasses(RenderDriver *driver, const FrameState &fs,
     size_t parallelInitFrameUpdateMinTileTotal = 0;
     if (driver->mParallelInitFrameUpdate) {
         parallelInitFrameUpdateMinTileTotal =
-            std::max(1UL,
+            std::max(size_t(1),
                      static_cast<size_t>(workQueue->getNumTiles()) / driver->mParallelInitFrameUpdateMcrtCount);
         /* useful debug message
         std::cerr << ">> RenderFramePasses.cc init minTileTotal:" << parallelInitFrameUpdateMinTileTotal

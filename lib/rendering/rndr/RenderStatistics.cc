@@ -4,9 +4,9 @@
 
 #include <moonray/rendering/geom/prim/NamedPrimitive.h>
 
-#include "RenderStatistics.h"
-#include "Error.h"
-#include "RenderDriver.h"
+#include <moonray/rendering/rndr/RenderStatistics.h>
+#include <moonray/rendering/rndr/Error.h>
+#include <moonray/rendering/rndr/RenderDriver.h>
 
 #include <moonray/statistics/StatsTable.h>
 #include <moonray/statistics/StatsTableOutput.h>
@@ -32,6 +32,9 @@
 #include <iomanip>
 #include <fstream>
 #include <sys/param.h>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include <unistd.h>
 
 #ifndef HOST_NAME_MAX
@@ -121,12 +124,21 @@ addLaneUtilization(moonray_stats::StatsTable<2> &table, const pbr::Statistics &p
 std::string
 getExecutablePath()
 {
+#ifdef _WIN32
+    char path[MAX_PATH];
+    const DWORD size = GetModuleFileNameA(nullptr, path, MAX_PATH);
+    if (size == 0 || size == MAX_PATH) {
+        throw std::runtime_error("Unable to get self path");
+    }
+    return std::string(path, size);
+#else
     // readlink does not append '\0'
     char dest[PATH_MAX] = {0};
     if (readlink("/proc/self/exe", dest, PATH_MAX - 1) < 0) {
         throw std::runtime_error(std::string("Unable to get self path: ") + getErrorDescription());
     }
     return dest;
+#endif
 }
 
 }

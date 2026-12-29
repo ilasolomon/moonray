@@ -86,18 +86,29 @@
                                          /* linux: 252 * 8 lanes = 2016  */\
 
 #if CACHE_LINE_SIZE == 128
-#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   (4)
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   ; HVD_ARRAY(uint32_t, pad1, 4)
+#elif defined(MSVC_LAYOUT)
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   ; HVD_ISPC_PAD(pad1, 12)
 #else
-#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   0
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD   // arrays of size 0 aren't standard C++
+#endif
+
+// RayDifferential derives from Ray in C++. The other compilers place its members in the padding at the end of Ray, but
+// Microsoft's doesn't. MSVC_LAYOUT is only defined for ISPC.
+#if defined(MSVC_LAYOUT)
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_BASE_PAD    HVD_ISPC_PAD(basePad, 4);
+#else
+#define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_BASE_PAD
 #endif
 
 #define MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS                                    /*   size   macOS */\
+    MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_BASE_PAD                                                  \
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mOriginX);               /*    264    264  */\
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mDirX);                  /*    276    276  */\
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mOriginY);               /*    288    288  */\
     HVD_MEMBER(HVD_NAMESPACE(scene_rdl2::math, Vec3f), mDirY);                  /*    300    300  */\
-    HVD_MEMBER(float, mOrigTfar);                                               /*    304    304  */\
-    HVD_ARRAY(uint32_t, pad1, MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD)   /*    304    320  */\
+    HVD_MEMBER(float, mOrigTfar)                                                /*    304    304  */\
+    MCRT_COMMON_RAY_DIFFERENTIAL_MEMBERS_CACHE_PAD                              /*    304    320  */\
                                                                   /* macOS: 320 * 4 lanes = 1280  */\
                                                                   /* linux: 304 * 8 lanes = 2432  */\
 

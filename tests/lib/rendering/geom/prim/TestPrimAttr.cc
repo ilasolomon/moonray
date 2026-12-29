@@ -3,6 +3,7 @@
 
 
 #include "TestPrimAttr.h"
+#include "../../../DsoPathList.h"
 #include "TestPrimUtils.h"
 
 #include <moonray/rendering/geom/prim/OpenSubdivMesh.h>
@@ -436,7 +437,7 @@ void TestRenderingPrimAttr::testVertex1()
 {
     scene_rdl2::rdl2::SceneContext ctx;
     ctx.setDsoPath(ctx.getDsoPath() +
-        ":dso/geometry/TestGeometry:dso/material/TestMaterial");
+        dsoPathList(":dso/geometry/TestGeometry:dso/material/TestMaterial"));
     scene_rdl2::rdl2::Geometry* geom =
         ctx.createSceneObject("TestGeometry", "geom")->asA<scene_rdl2::rdl2::Geometry>();
     scene_rdl2::rdl2::Layer* layer =
@@ -508,7 +509,7 @@ void TestRenderingPrimAttr::testVertex2()
 {
     scene_rdl2::rdl2::SceneContext ctx;
     ctx.setDsoPath(ctx.getDsoPath() +
-        ":dso/geometry/TestGeometry:dso/material/TestMaterial");
+        dsoPathList(":dso/geometry/TestGeometry:dso/material/TestMaterial"));
     scene_rdl2::rdl2::Geometry* geom =
         ctx.createSceneObject("TestGeometry", "geom")->asA<scene_rdl2::rdl2::Geometry>();
     scene_rdl2::rdl2::Layer* layer =

@@ -13,6 +13,10 @@
 #include <scene_rdl2/render/util/Atomic128.h>
 #endif // end of NO_16BYTE_ATOMIC_LOCK_FREE
 
+#if defined(_MSC_VER)
+#include <gcc_atomics.h>
+#endif
+
 #include <atomic>
 #include <cstdint>
 #include <memory>

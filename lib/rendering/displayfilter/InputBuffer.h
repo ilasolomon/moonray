@@ -13,7 +13,7 @@
 namespace scene_rdl2 {
 
 namespace math {
-    class Color;
+    struct Color;
 }
 }
 

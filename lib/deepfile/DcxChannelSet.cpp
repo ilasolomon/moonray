@@ -1,6 +1,10 @@
 // Copyright 2023-2024 DreamWorks Animation LLC
 // SPDX-License-Identifier: Apache-2.0
 
+#ifdef _WIN32
+#include <string.h>
+#define strcasecmp _stricmp
+#endif
 #include "DcxChannelAlias.h"
 #include "DcxChannelContext.h"
 #include "DcxChannelSet.h"

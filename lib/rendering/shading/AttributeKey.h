@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <moonray/common/mcrt_macros/moonray_export.h>
+
 #include <scene_rdl2/scene/rdl2/Types.h>
 #include <tbb/mutex.h>
 #include <unordered_set>
@@ -93,13 +95,13 @@ protected:
     static finline bool hasDerivatives(AttributeKey key);
 
 private:
-    static tbb::mutex sRegisterMutex;
-    static std::vector<std::string> sKeyNames;
-    static std::vector<AttributeType> sKeyTypes;
-    static std::vector<size_t> sKeySizes;
-    static std::vector<int8_t> sHasDerivatives;
-    static std::map<std::pair<std::string, AttributeType>, int> sTable;
-    static int sNumKeys;
+    MOONRAY_SHADING_API static tbb::mutex sRegisterMutex;
+    MOONRAY_SHADING_API static std::vector<std::string> sKeyNames;
+    MOONRAY_SHADING_API static std::vector<AttributeType> sKeyTypes;
+    MOONRAY_SHADING_API static std::vector<size_t> sKeySizes;
+    MOONRAY_SHADING_API static std::vector<int8_t> sHasDerivatives;
+    MOONRAY_SHADING_API static std::map<std::pair<std::string, AttributeType>, int> sTable;
+    MOONRAY_SHADING_API static int sNumKeys;
 };
 
 /// @class TypedAttributeKey
@@ -147,29 +149,29 @@ public:
     };
 
     // Standard attributes
-    static TypedAttributeKey<scene_rdl2::math::Vec2f> sSt;
-    static TypedAttributeKey<scene_rdl2::math::Vec2f> sUv;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec2f> sSt;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec2f> sUv;
     // hair coordinates for the point closest to it on the surface geo
-    static TypedAttributeKey<scene_rdl2::math::Vec2f> sClosestSurfaceST;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec2f> sClosestSurfaceST;
     // hair coordinates for the root of the hair fiber on surface geo
-    static TypedAttributeKey<scene_rdl2::math::Vec2f> sSurfaceST;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sNormal;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sRefP;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sRefN;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sdPds;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sRefdPds;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sdPdt;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sVelocity;      // primitive specified velocity attribute
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sP0;            // P at first time step
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sAcceleration;  // primitive specified acceleration attribute
-    static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceObjectTransform;
-    static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel0;
-    static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel1;
-    static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel2;
-    static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel3;
-    static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel4;
-    static TypedAttributeKey<float> sScatterTag;
-    static TypedAttributeKey<float> sShadowRayEpsilon;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec2f> sSurfaceST;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sNormal;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sRefP;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sRefN;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sdPds;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sRefdPds;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sdPdt;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sVelocity;      // primitive specified velocity attribute
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sP0;            // P at first time step
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sAcceleration;  // primitive specified acceleration attribute
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceObjectTransform;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel0;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel1;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel2;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel3;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Mat4f> sInstanceTransformLevel4;
+    MOONRAY_SHADING_API static TypedAttributeKey<float> sScatterTag;
+    MOONRAY_SHADING_API static TypedAttributeKey<float> sShadowRayEpsilon;
     // sMotion is computed in postIntersect.  It contains
     // the instaneous velocity of the intersection point
     // in render space units per shutter interval. It accounts
@@ -177,20 +179,20 @@ public:
     // instancing, vertex slice information, and user supplied
     // velocity attributes.  It does not include relative camera
     // or projection motion.
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sMotion;
-    static TypedAttributeKey<scene_rdl2::math::Vec3f> sPolyVertices[MAX_NUM_POLYVERTICES];
-    static TypedAttributeKey<int> sNumPolyVertices;
-    static TypedAttributeKey<int> sPolyVertexType; // PolyVertexType
-    static TypedAttributeKey<int> sId;
-    static TypedAttributeKey<bool> sReversedNormals;
-    static TypedAttributeKey<bool> sExplicitShading;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sMotion;
+    MOONRAY_SHADING_API static TypedAttributeKey<scene_rdl2::math::Vec3f> sPolyVertices[MAX_NUM_POLYVERTICES];
+    MOONRAY_SHADING_API static TypedAttributeKey<int> sNumPolyVertices;
+    MOONRAY_SHADING_API static TypedAttributeKey<int> sPolyVertexType; // PolyVertexType
+    MOONRAY_SHADING_API static TypedAttributeKey<int> sId;
+    MOONRAY_SHADING_API static TypedAttributeKey<bool> sReversedNormals;
+    MOONRAY_SHADING_API static TypedAttributeKey<bool> sExplicitShading;
 
     // Screen space radius
-    static TypedAttributeKey<float> sMinDistance;
-    static TypedAttributeKey<float> sMinDistanceRadius;
-    static TypedAttributeKey<float> sMaxDistance;
-    static TypedAttributeKey<float> sMaxDistanceRadius;
-    static std::vector<TypedAttributeKey<float>> sScreenSpaceRadiusKeys;
+    MOONRAY_SHADING_API static TypedAttributeKey<float> sMinDistance;
+    MOONRAY_SHADING_API static TypedAttributeKey<float> sMinDistanceRadius;
+    MOONRAY_SHADING_API static TypedAttributeKey<float> sMaxDistance;
+    MOONRAY_SHADING_API static TypedAttributeKey<float> sMaxDistanceRadius;
+    MOONRAY_SHADING_API static std::vector<TypedAttributeKey<float>> sScreenSpaceRadiusKeys;
 };
 
 /// @class AttributeKeyHash

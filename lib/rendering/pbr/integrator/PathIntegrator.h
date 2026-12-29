@@ -41,7 +41,7 @@ class VolumeRegions;
 }
 
 namespace mcrt_common {
-class Ray;
+struct Ray;
 class RayDifferential;
 }
 
@@ -69,7 +69,7 @@ class TLState;
 class VolumePhase;
 class VolumeProperties;
 class VolumeScatteringSampler;
-class VolumeTransmittance;
+struct VolumeTransmittance;
 
 //----------------------------------------------------------------------------
 enum class VolumeOverlapMode

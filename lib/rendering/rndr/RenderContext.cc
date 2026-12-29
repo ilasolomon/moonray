@@ -3,25 +3,25 @@
 #include <scene_rdl2/render/util/AtomicFloat.h> // Needs to be included before any OpenImageIO file
 #include <moonray/rendering/pbr/core/Scene.h>
 
-#include "RenderContext.h"
+#include <moonray/rendering/rndr/RenderContext.h>
 
-#include "RenderOutputHelper.h"
-#include "AttributeOverrides.h"
-#include "CheckpointSigIntHandler.h"
-#include "FrameState.h"
-#include "ImageWriteDriver.h"
-#include "PathVisualizerManager.h"
-#include "PixelBufferUtils.h"
-#include "ProcKeeper.h"
-#include "RenderContextConsoleDriver.h"
-#include "RenderDriver.h"
-#include "RenderOptions.h"
-#include "RenderOutputDriver.h"
-#include "RenderOutputHelper.h"
-#include "RenderStatistics.h"
-#include "ResumeHistoryMetaData.h"
-#include "TileScheduler.h"
-#include "Types.h"
+#include <moonray/rendering/rndr/RenderOutputHelper.h>
+#include <moonray/rendering/rndr/AttributeOverrides.h>
+#include <moonray/rendering/rndr/CheckpointSigIntHandler.h>
+#include <moonray/rendering/rndr/FrameState.h>
+#include <moonray/rendering/rndr/ImageWriteDriver.h>
+#include <moonray/rendering/rndr/PathVisualizerManager.h>
+#include <moonray/rendering/rndr/PixelBufferUtils.h>
+#include <moonray/rendering/rndr/ProcKeeper.h>
+#include <moonray/rendering/rndr/RenderContextConsoleDriver.h>
+#include <moonray/rendering/rndr/RenderDriver.h>
+#include <moonray/rendering/rndr/RenderOptions.h>
+#include <moonray/rendering/rndr/RenderOutputDriver.h>
+#include <moonray/rendering/rndr/RenderOutputHelper.h>
+#include <moonray/rendering/rndr/RenderStatistics.h>
+#include <moonray/rendering/rndr/ResumeHistoryMetaData.h>
+#include <moonray/rendering/rndr/TileScheduler.h>
+#include <moonray/rendering/rndr/Types.h>
 
 #include <moonray/common/time/Timer.h>
 #include <moonray/common/geometry/GeometryObjects.h>
@@ -306,7 +306,12 @@ RenderContext::RenderContext(RenderOptions& options, std::stringstream* initMess
     if (mSceneContext->getDsoPath().empty()) {
         mSceneContext->setDsoPath(mOptions.getDsoPath());
     } else if (!mOptions.getDsoPath().empty()) {
-        mSceneContext->setDsoPath(mOptions.getDsoPath() + ":" + mSceneContext->getDsoPath());
+#if defined(_WIN32)
+        const char* const separator = ";"; // Paths start with "C:"
+#else
+        const char* const separator = ":";
+#endif
+        mSceneContext->setDsoPath(mOptions.getDsoPath() + separator + mSceneContext->getDsoPath());
     }
 
     parserConfigure();

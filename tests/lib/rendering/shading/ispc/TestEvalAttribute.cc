@@ -4,6 +4,7 @@
 /// @file TestEvalAttribute.cc
 
 #include "TestEvalAttribute.h"
+#include "../../../DsoPathList.h"
 
 #include <moonray/rendering/shading/ispc/Shadingv.h>
 
@@ -35,7 +36,7 @@ private:
 
 SceneSetup::SceneSetup()
 {
-    mCtx.setDsoPath(mCtx.getDsoPath() + ":dso/map:dso/material");
+    mCtx.setDsoPath(mCtx.getDsoPath() + dsoPathList(":dso/map:dso/material"));
     mMap = mCtx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(mMap);
@@ -102,6 +103,7 @@ SceneSetup::shade()
          const moonray::shading::Statev* state,
          scene_rdl2::rdl2::Bsdfv* bsdfv,
          moonray::shading::BsdfBuilderv* bsdfBuilderv,
+         const scene_rdl2::rdl2::SceneObject* objPtr,
          SIMD_MASK_TYPE implicitMask);
 
     // Initialize the BsdfBuilderv's (and the Bsdfv's) by calling ispc
@@ -110,7 +112,7 @@ SceneSetup::shade()
     // * moonray::shading::TLState -> ispc::ShadingTLState
     // * moonray::shading::State   -> ispc::State
     BsdfBuilderArrayInitFuncv initBsdfBuilderArray = (BsdfBuilderArrayInitFuncv)ispc::getBsdfBuilderInitFunc();
-    initBsdfBuilderArray(tls, 1, statev, reinterpret_cast<scene_rdl2::rdl2::Bsdfv*>(bsdfv), builderv, scene_rdl2::util::sAllOnMask);
+    initBsdfBuilderArray(tls, 1, statev, reinterpret_cast<scene_rdl2::rdl2::Bsdfv*>(bsdfv), builderv, mMaterial, scene_rdl2::util::sAllOnMask);
     mMaterial->shadev(tls, 1, reinterpret_cast<const scene_rdl2::rdl2::Statev *>(statev), reinterpret_cast<scene_rdl2::rdl2::BsdfBuilderv *>(builderv));
     CPPUNIT_ASSERT(bsdfv->mNumLobes == 1); // evalColor
     return bsdfv;
@@ -153,7 +155,7 @@ TestEvalAttribute::testGetBool()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -195,7 +197,7 @@ TestEvalAttribute::testGetColor()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -221,7 +223,7 @@ TestEvalAttribute::testGetInt()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -247,7 +249,7 @@ TestEvalAttribute::testGetFloat()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -273,7 +275,7 @@ TestEvalAttribute::testGetVec2f()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -299,7 +301,7 @@ TestEvalAttribute::testGetVec3f()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -325,7 +327,7 @@ TestEvalAttribute::testEvalAttrFloat()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -358,7 +360,7 @@ TestEvalAttribute::testEvalAttrColor()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -391,7 +393,7 @@ TestEvalAttribute::testEvalNormal()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -443,7 +445,7 @@ TestEvalAttribute::testEvalAttrVec3f()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);
@@ -476,7 +478,7 @@ TestEvalAttribute::testEvalAttrVec2f()
     moonray::shading::TLState *tls = getShadingTLS();
 
     scene_rdl2::rdl2::SceneContext ctx;
-    ctx.setDsoPath(ctx.getDsoPath() + ":dso/map");
+    ctx.setDsoPath(ctx.getDsoPath() + dsoPathList(":dso/map"));
     scene_rdl2::rdl2::Map *map = ctx.createSceneObject("TestMap", "/map")->asA<scene_rdl2::rdl2::Map>();
     {
         scene_rdl2::rdl2::SceneObject::UpdateGuard update(map);

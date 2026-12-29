@@ -3,7 +3,7 @@
 
 //
 
-#include "Error.h"
+#include <moonray/rendering/rndr/Error.h>
 
 #include <array>
 #include <cerrno>
@@ -21,6 +21,9 @@ namespace rndr {
 const std::string
 getErrorDescription()
 {
+#if defined(_WIN32)
+    return std::strerror(errno);
+#else
     std::array<char, 1024> errbuf;
 #if __APPLE__ || (_POSIX_C_SOURCE >= 200112L || _XOPEN_SOURCE >= 600) && ! _GNU_SOURCE
     std::string e("Unknown error");
@@ -33,6 +36,7 @@ getErrorDescription()
     // Oddly enough, this function may not use the errbuf data at all, and
     // if you use it instead of the return value, you may get garbage.
     return std::string(strerror_r(errno, errbuf.data(), errbuf.size()));
+#endif
 #endif
 }
 

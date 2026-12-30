@@ -12,10 +12,10 @@
 #include <scene_rdl2/render/util/StrUtil.h>
 #include <scene_rdl2/render/util/Strings.h>
 #include <scene_rdl2/render/util/LuaScriptRunner.h>
-#include <fstream>
 
 #include <algorithm>            // clamp
 #include <filesystem>           // rename
+#include <fstream>
 #include <errno.h>              // errno
 #include <fcntl.h>              // open
 #include <string.h>             // strerror
@@ -583,6 +583,20 @@ ImageWriteCacheTmpFileItem::renameFile(const std::string &dstName, std::string &
     std::string srcName = genCopyDestName(dstName);
     std::error_code error; // Unlike std::rename(), this replaces an existing file on every platform
     std::filesystem::rename(srcName, dstName, error);
+#ifdef _WIN32
+    // Windows can't replace a file which another program has open, such as an earlier render shown in an image viewer.
+    // It usually lets us write to it.
+    if (error) {
+        std::ifstream src(srcName, std::ios::binary);
+        std::ofstream dst(dstName, std::ios::binary | std::ios::trunc);
+        if (src && dst && dst << src.rdbuf() && dst.flush()) {
+            src.close();
+            error.clear();
+            std::error_code removeError;
+            std::filesystem::remove(srcName, removeError);
+        }
+    }
+#endif
     if (error) {
         errMsg = scene_rdl2::util::buildString("Failed to rename from '", srcName.c_str(), "' to '",
                                    dstName.c_str(), "' ", error.message());

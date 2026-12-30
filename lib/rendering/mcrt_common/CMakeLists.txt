@@ -65,7 +65,15 @@ set_property(TARGET ${component}
         AffinityManager.h
         ExecutionMode.h
         Frustum.h
+        ProfileAccumulator.h
+        ProfileAccumulatorHandles.h
+        ProfileAccumulatorHandles.hh
+        Ray.h
+        Ray.hh
+        ThreadLocalState.h
         ThreadLocalState.hh
+        Types.h
+        Util.h
         Util.isph
         ${CMAKE_CURRENT_BINARY_DIR}/Ray_ispc_stubs.h
         ${CMAKE_CURRENT_BINARY_DIR}/ThreadLocalState_ispc_stubs.h

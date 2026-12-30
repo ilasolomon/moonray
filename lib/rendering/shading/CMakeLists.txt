@@ -85,9 +85,13 @@ set_property(TARGET ${component}
         Displacement.h
         EvalAttribute.h
         EvalShader.h
+        InstanceAttributes.h
+        Interpolator.h
+        Intersection.h
         Log.h
         MaterialApi.h
         MapApi.h
+        MipSelector.h
         OpenVdbSampler.h
         PrimitiveAttribute.h
         RampControl.h

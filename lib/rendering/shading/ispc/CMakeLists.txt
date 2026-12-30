@@ -42,6 +42,7 @@ target_sources(shading_eval_ispc
 
 set_property(TARGET shading_eval_ispc
     PROPERTY PUBLIC_HEADER
+        AttributeTable.hh
         BasicTexture.isph
         EvalAttribute.isph
         Intersection.hh

@@ -3,3 +3,4 @@
 
 
 add_subdirectory(moonray)
+add_subdirectory(moonray_live)

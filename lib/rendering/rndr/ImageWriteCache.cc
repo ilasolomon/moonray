@@ -463,8 +463,9 @@ ImageWriteCacheTmpFileItem::openTmpFileAndUnlink()
     if (mTmpFilename.empty()) return false;
 
 #ifdef _WIN32
-    // Windows can't remove a file which is open, but can do so when we close it, or when the process ends.
-    mTmpFileFd = open(mTmpFilename.c_str(), O_RDONLY | O_BINARY | _O_TEMPORARY, 0);
+    // Windows can't remove a file which is open, and OpenImageIO still has it open for writing. So closeTmpFile()
+    // removes it, and it is left behind if the program terminates abnormally.
+    mTmpFileFd = open(mTmpFilename.c_str(), O_RDONLY | O_BINARY, 0);
     return mTmpFileFd != -1;
 #endif
 
@@ -484,6 +485,9 @@ ImageWriteCacheTmpFileItem::closeTmpFile()
     if (mTmpFileFd == -1) return false;
     if (close(mTmpFileFd) == -1) return false;
     mTmpFileFd = -1;
+#ifdef _WIN32
+    if (unlink(mTmpFilename.c_str()) == -1) return false; // see openTmpFileAndUnlink()
+#endif
     return true;
 }
 

@@ -154,6 +154,9 @@ int main(int argc, char* argv[])
         return app.main(argc, argv);
     } catch (const std::exception& e) {
         Logger::error(e.what());
+        // Windows ends our threads before it runs the destructors of static objects in DLLs, and the render driver
+        // would abort when it finds that its thread has gone.
+        moonray::rndr::cleanUpGlobalDriver();
         std::exit(EXIT_FAILURE);
     }
 }

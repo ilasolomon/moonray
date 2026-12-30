@@ -27,25 +27,30 @@ float
 computeOpenGLDepth(mcrt_common::ThreadLocalState *tls, const Scene* scene,
                    int pixelX, int pixelY)
 {
-    // Initialize intersection
-    shading::Intersection isect;
-
-    // Initialize ray
-    mcrt_common::RayDifferential ray;
-    scene->getCamera()->createRay(&ray, pixelX + 0.5f, pixelY + 0.5f,
-                          0.5f, 0.5f, 0.5f, false);
-
     // Initialize depth to the far plane of the camera
     float depth = scene->getCamera()->getRdlCamera()->get(scene_rdl2::rdl2::Camera::sFarKey);
-    int lobeType = 0;
-    // Intersect the ray with the scene. This does the heavy lifting.
-    bool hitGeom = scene->intersectRay(tls, ray, isect, lobeType);
-    // Transform intersection point into camera space
-    scene_rdl2::math::Vec3f p = transformPoint(scene->getCamera()->getRender2Camera(), isect.getP());
 
-    // Only executed for primary rays
-    if (hitGeom) {
-        depth = std::max(0.f, -p.z);
+    // A ray right through the edge between two triangles can miss both, as we don't use Embree's robust mode. That happens
+    // to whole rows of pixel centers, along the diagonal of a quad that faces the camera, so look again just beside a miss.
+    constexpr float offsets[][2] = { { 0.5f, 0.5f }, { 0.51f, 0.53f } };
+    for (const auto& offset : offsets) {
+        // Initialize intersection
+        shading::Intersection isect;
+
+        // Initialize ray
+        mcrt_common::RayDifferential ray;
+        scene->getCamera()->createRay(&ray, pixelX + offset[0], pixelY + offset[1],
+                              0.5f, 0.5f, 0.5f, false);
+
+        int lobeType = 0;
+        // Intersect the ray with the scene. This does the heavy lifting.
+        if (scene->intersectRay(tls, ray, isect, lobeType)) {
+            // Transform intersection point into camera space
+            const scene_rdl2::math::Vec3f p =
+                transformPoint(scene->getCamera()->getRender2Camera(), isect.getP());
+            depth = std::max(0.f, -p.z);
+            break;
+        }
     }
 
     return depth;

@@ -17,6 +17,7 @@ target_link_libraries(${target}
         ${PROJECT_NAME}::rendering_rndr
         ${PROJECT_NAME}::rendering_pbr
         ${PROJECT_NAME}::rendering_shading
+        McrtDenoise::denoiser
         SceneRdl2::render_util
         SceneRdl2::scene_rdl2
         OpenImageIO::OpenImageIO

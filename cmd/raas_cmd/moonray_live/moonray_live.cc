@@ -8,18 +8,21 @@
 // Both ways, a message is a MessageHeader and then its data. Numbers are in the machine's own byte order.
 //
 //   To us :
-//     SCENE   : uint32 sync ID, uint32 0, uint64 manifest size, the manifest, the payload.
-//               Restarts the render with this added to the scene.
+//     SCENE   : uint32 sync ID, uint32 denoiser (see Denoise), uint64 manifest size, the manifest, the payload.
+//               Restarts the render with this added to the scene. With no payload only the denoiser changes, and the
+//               render goes on.
 //     REQUEST : uint32 flags (REQUEST_DEPTH, REQUEST_FORCE), then names of RenderOutputs, each ended by a newline.
 //               Asks for one FRAME, sent once there is an image the parent hasn't had (at once with REQUEST_FORCE, if
 //               there is any image).
 //   From us :
 //     FRAME   : FrameHeader, then for each buffer a BufferHeader, its name, and its floats, from the top row down.
-//               The first buffer is the beauty (RGBA), with an empty name. The depth is called "depth". RenderOutputs
+//               The first buffer is the beauty (RGBA), with an empty name. It is denoised if the last SCENE asked for
+//               it, except in the first, coarse passes, guided by the RenderOutputs marked as denoiser inputs. The depth is called "depth". RenderOutputs
 //               which aren't in the render are left out.
 //
 // The end of our standard input ends the program.
 
+#include <mcrt_denoise/denoiser/Denoiser.h>
 #include <moonray/rendering/mcrt_common/ExecutionMode.h>
 #include <moonray/rendering/rndr/RenderContext.h>
 #include <moonray/rendering/rndr/RenderDriver.h>
@@ -29,13 +32,19 @@
 #include <scene_rdl2/render/logging/logging.h>
 #include <scene_rdl2/scene/rdl2/RenderOutput.h>
 
+#include <tbb/blocked_range.h>
+#include <tbb/parallel_for.h>
+
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <future>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
@@ -59,6 +68,7 @@ constexpr uint32_t MAGIC = 0x4c584d47; // "GMXL"
 
 enum MessageType : uint32_t { SCENE = 1, REQUEST = 2, FRAME = 3 };
 enum RequestFlags : uint32_t { REQUEST_DEPTH = 1, REQUEST_FORCE = 2 };
+enum Denoise : uint32_t { DENOISE_OFF = 0, DENOISE_OPTIX = 1, DENOISE_OIDN = 2, DENOISE_OIDN_CPU = 3, DENOISE_OIDN_CUDA = 4 };
 
 struct MessageHeader
 {
@@ -70,7 +80,7 @@ struct MessageHeader
 struct SceneHeader
 {
     uint32_t mSyncId;
-    uint32_t mUnused;
+    uint32_t mDenoise;
     uint64_t mManifestSize;
 };
 
@@ -144,6 +154,7 @@ struct SceneUpdate
     uint32_t mSyncId = 0;
     std::string mManifest;
     std::string mPayload;
+    uint32_t mDenoise = DENOISE_OFF;
 };
 
 struct Request
@@ -177,6 +188,7 @@ public:
                 }
                 SceneUpdate update;
                 update.mSyncId = scene.mSyncId;
+                update.mDenoise = scene.mDenoise;
                 update.mManifest = data.substr(sizeof(scene), scene.mManifestSize);
                 update.mPayload = data.substr(sizeof(scene) + scene.mManifestSize);
                 std::lock_guard<std::mutex> lock(mMutex);
@@ -333,14 +345,30 @@ private:
 
     void restart()
     {
+        const std::vector<SceneUpdate> updates = mInbox.takeUpdates();
+        if (updates.empty()) return;
+        if (updates.back().mDenoise != mDenoise) {
+            mDenoise = updates.back().mDenoise;
+            finishDenoiser();
+            mDenoiser.reset();
+            mDenoiserFailed = false;
+            mNextDenoise = {};
+        }
+        mSyncId = updates.back().mSyncId;
+        if (mInitialized && std::all_of(updates.begin(), updates.end(),
+                                        [](const SceneUpdate& update) { return update.mPayload.empty(); })) {
+            // Send the image again, though it hasn't changed.
+            mSentThisFrame = false;
+            return;
+        }
+
         if (mRendering) {
             mContext.requestStop();
             mContext.stopFrame();
             mRendering = false;
         }
-        for (const SceneUpdate& update : mInbox.takeUpdates()) {
+        for (const SceneUpdate& update : updates) {
             mContext.updateScene(update.mManifest, update.mPayload);
-            mSyncId = update.mSyncId;
         }
         if (!mInitialized) {
             // Not before there is a scene : this finds its camera and layer.
@@ -351,6 +379,13 @@ private:
         mSentThisFrame = false;
         mSentActivity = 0;
         mRendering = mContext.startFrame() == moonray::rndr::RenderContext::RP_RESULT::FINISHED;
+        if (mRendering && mDenoise != DENOISE_OFF && !mDenoiserFailed) {
+            // Making it takes a while the first time : have it ready when the coarse passes are done.
+            const moonray::rndr::RenderOutputDriver* driver = mContext.getRenderOutputDriver();
+            prepareDenoiser(mContext.getRezedRegionWindow().width(), mContext.getRezedRegionWindow().height(),
+                            driver && driver->getDenoiserAlbedoInput() >= 0,
+                            driver && driver->getDenoiserNormalInput() >= 0);
+        }
     }
 
     void sendFrame()
@@ -363,6 +398,10 @@ private:
         const unsigned activity = mRendering ? mContext.getFilmActivity() : 0;
         const bool changed = !mSentThisFrame || (mRendering ? activity != mSentActivity : !mSentComplete);
         if (!changed && !(request.mFlags & REQUEST_FORCE)) return;
+        // The coarse passes' blocks can't be denoised, and show an edit sooner as they are.
+        const bool denoise = mDenoise != DENOISE_OFF && !mDenoiserFailed &&
+            (mComplete || (mContext.areCoarsePassesComplete() && denoiserReady()));
+        if (denoise && !mComplete && std::chrono::steady_clock::now() < mNextDenoise) return;
         mInbox.requestDone(request);
 
         std::vector<Buffer> buffers;
@@ -370,6 +409,7 @@ private:
         const unsigned width = mBeauty.getWidth();
         const unsigned height = mBeauty.getHeight();
         buffers.push_back(copyBuffer("", &mBeauty.getData()->x, width, height, 4, 4));
+        if (denoise) denoiseBeauty(buffers[0], width, height);
 
         if ((request.mFlags & REQUEST_DEPTH) && mContext.hasPixelInfoBuffer()) {
             mContext.snapshotPixelInfoBuffer(&mPixelInfo, true, true);
@@ -403,6 +443,107 @@ private:
         mSentThisFrame = true;
         mSentComplete = mComplete;
         mSentActivity = activity;
+    }
+
+    static moonray::denoiser::DenoiserMode denoiserMode(uint32_t denoise)
+    {
+        switch (denoise) {
+        case DENOISE_OPTIX : return moonray::denoiser::OPTIX;
+        case DENOISE_OIDN_CPU : return moonray::denoiser::OPEN_IMAGE_DENOISE_CPU;
+        case DENOISE_OIDN_CUDA : return moonray::denoiser::OPEN_IMAGE_DENOISE_CUDA;
+        default : return moonray::denoiser::OPEN_IMAGE_DENOISE;
+        }
+    }
+
+    // Starts making a denoiser on another thread, if the one we have isn't right.
+    void prepareDenoiser(int width, int height, bool albedo, bool normals)
+    {
+        finishDenoiser();
+        if (mDenoiserFailed) return;
+        if (mDenoiser && mDenoiser->imageWidth() == width && mDenoiser->imageHeight() == height &&
+            mDenoiser->useAlbedo() == albedo && mDenoiser->useNormals() == normals) {
+            return;
+        }
+        mDenoiser.reset(); // First, as both may not fit in the GPU's memory.
+        const moonray::denoiser::DenoiserMode mode = denoiserMode(mDenoise);
+        mNextDenoiser = std::async(std::launch::async, [=] {
+            std::string error; // It logs this itself.
+            auto denoiser = std::make_unique<moonray::denoiser::Denoiser>(mode, width, height, albedo, normals, &error);
+            if (!error.empty()) denoiser.reset();
+            return denoiser;
+        });
+    }
+
+    bool denoiserReady() const
+    {
+        return !mNextDenoiser.valid() || mNextDenoiser.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    }
+
+    // Waits for the denoiser being made, if there is one.
+    void finishDenoiser()
+    {
+        if (!mNextDenoiser.valid()) return;
+        mDenoiser = mNextDenoiser.get();
+        mDenoiserFailed = !mDenoiser;
+    }
+
+    // Leaves the beauty as it is if it can't be denoised, and reports that once.
+    void denoiseBeauty(Buffer& beauty, unsigned width, unsigned height)
+    {
+        const auto start = std::chrono::steady_clock::now();
+        std::vector<float> albedo, normals;
+        if (const moonray::rndr::RenderOutputDriver* driver = mContext.getRenderOutputDriver()) {
+            mContext.snapshotWeightBuffer(&mWeight, true, true);
+            albedo = denoiserInput(driver->getDenoiserAlbedoInput(), width, height);
+            normals = denoiserInput(driver->getDenoiserNormalInput(), width, height);
+        }
+
+        prepareDenoiser(width, height, !albedo.empty(), !normals.empty());
+        finishDenoiser();
+        if (!mDenoiser) return;
+
+        std::string error;
+        std::vector<float> denoised(beauty.mData.size());
+        mDenoiser->denoise(beauty.mData.data(), albedo.empty() ? nullptr : albedo.data(),
+                           normals.empty() ? nullptr : normals.data(), denoised.data(), &error);
+        if (!error.empty()) {
+            Logger::error("Denoiser: ", error);
+            mDenoiser.reset();
+            mDenoiserFailed = true;
+            return;
+        }
+        for (size_t i = 3; i < denoised.size(); i += 4) denoised[i] = beauty.mData[i]; // alpha
+        beauty.mData = std::move(denoised);
+
+        // Leave at least half of the time to the render, however slow the denoiser is.
+        const auto end = std::chrono::steady_clock::now();
+        mNextDenoise = end + (end - start);
+    }
+
+    // A RenderOutput as RGBA for the denoiser. Empty if there isn't one.
+    std::vector<float> denoiserInput(int renderOutput, unsigned width, unsigned height)
+    {
+        if (renderOutput < 0) return {};
+        mContext.snapshotRenderOutput(&mVariable, renderOutput, &mBeauty, &mBeauty, &mHeatMap, &mWeight, &mBeautyOdd,
+                                      true, true);
+        if (floatsPerPixel(mVariable.getFormat()) < 3 || mVariable.getWidth() != width ||
+            mVariable.getHeight() != height) {
+            return {};
+        }
+        const float* data = reinterpret_cast<const float*>(mVariable.getData());
+        const size_t stride = mVariable.getSizeOfPixel() / sizeof(float);
+        std::vector<float> result(size_t(width) * height * 4);
+        tbb::parallel_for(tbb::blocked_range<unsigned>(0, height), [&](const tbb::blocked_range<unsigned>& rows) {
+            for (unsigned y = rows.begin(); y != rows.end(); ++y) {
+                const float* in = data + size_t(height - 1 - y) * width * stride;
+                float* out = &result[size_t(y) * width * 4];
+                for (unsigned x = 0; x < width; ++x, in += stride, out += 4) {
+                    std::copy_n(in, 3, out);
+                    out[3] = 1.0f;
+                }
+            }
+        });
+        return result;
     }
 
     void addRenderOutputs(const std::vector<std::string>& names, unsigned width, unsigned height,
@@ -441,6 +582,12 @@ private:
     bool mSentThisFrame = false;
     bool mSentComplete = false;
     unsigned mSentActivity = 0;
+
+    uint32_t mDenoise = DENOISE_OFF;
+    std::unique_ptr<moonray::denoiser::Denoiser> mDenoiser;
+    std::future<std::unique_ptr<moonray::denoiser::Denoiser>> mNextDenoiser; // being made
+    bool mDenoiserFailed = false;
+    std::chrono::steady_clock::time_point mNextDenoise;
 
     scene_rdl2::fb_util::RenderBuffer mBeauty;
     scene_rdl2::fb_util::RenderBuffer mBeautyOdd;

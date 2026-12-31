@@ -32,6 +32,12 @@ if(MOONRAY_USE_OPTIX)
             --use_fast_math
     )
 
+    # For M_PI
+    target_compile_definitions(${optixLib}
+        PRIVATE
+            $<$<PLATFORM_ID:Windows>:_USE_MATH_DEFINES>
+    )
+
     target_link_libraries(${optixLib}
         PUBLIC
             OptiX::OptiX

@@ -26,6 +26,11 @@
 #include <scene_rdl2/render/util/BitUtils.h>
 #include <scene_rdl2/render/util/GetEnv.h>
 
+#ifdef _WIN32
+#include <filesystem>
+#include <windows.h>
+#endif
+
 namespace moonray {
 namespace rt {
 
@@ -894,7 +899,15 @@ OptixGPUAccelerator::OptixGPUAccelerator(bool allowUnsupportedFeatures,
         OPTIX_PRIMITIVE_TYPE_FLAGS_TRIANGLE |
         OPTIX_PRIMITIVE_TYPE_FLAGS_CUSTOM);
 
-    const std::string moonrayRootPath = scene_rdl2::util::getenv<std::string>("REZ_MOONRAY_ROOT");
+    std::string moonrayRootPath = scene_rdl2::util::getenv<std::string>("REZ_MOONRAY_ROOT");
+#ifdef _WIN32
+    if (moonrayRootPath.empty()) {
+        // There is no setup script on Windows : the shaders are installed beside the folder of the program.
+        char exePath[MAX_PATH] = {};
+        GetModuleFileNameA(nullptr, exePath, MAX_PATH);
+        moonrayRootPath = std::filesystem::path(exePath).parent_path().parent_path().string();
+    }
+#endif
     const std::string ptxPath = moonrayRootPath + "/shaders/OptixGPUPrograms.ptx";
     scene_rdl2::logging::Logger::info("GPU: Loading .ptx: ", ptxPath);
 
